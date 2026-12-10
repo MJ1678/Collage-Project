@@ -11,6 +11,8 @@
 ```
 .
 ├── index.html        # ตัวแอปทั้งหมด (HTML + CSS + JavaScript ในไฟล์เดียว)
+├── manifest.webmanifest, apple-touch-icon.png, icon-192.png, icon-512.png, favicon.png
+│                     # ไอคอนแอปและไฟล์ติดตั้งลงหน้าจอโฮม (ใช้บน GitHub Pages)
 ├── Code.gs           # Apps Script: doGet() ส่งหน้า index.html ออกเป็นเว็บแอป
 ├── appsscript.json   # Apps Script manifest (เขตเวลา, runtime V8, สิทธิ์เข้าถึง)
 ├── .clasp.json       # ผูกกับโปรเจกต์ Apps Script (scriptId)
@@ -25,7 +27,7 @@
 3. เลือก Branch = **main** และโฟลเดอร์ = **/ (root)** แล้วกด Save
 4. รอ 1–2 นาที ลิงก์จะเป็น `https://<ชื่อผู้ใช้>.github.io/Collage-Project/`
    (ดูสถานะที่แท็บ Actions → "pages build and deployment")
-5. บน iPhone เปิดลิงก์ใน Safari แล้วกด แชร์ → "เพิ่มไปยังหน้าจอโฮม"
+5. บน iPhone เปิดลิงก์ใน Safari แล้วกด แชร์ → "เพิ่มไปยังหน้าจอโฮม" จะได้ไอคอนคอลลาจและเปิดแบบเต็มจอ
 
 บน GitHub Pages แม่แบบและสไตล์ที่บันทึกไว้จะเก็บใน `localStorage` ของเบราว์เซอร์เครื่องนั้น
 
