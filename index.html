@@ -532,6 +532,19 @@ $('#lockEq').onclick=()=>{S.lockEq=!S.lockEq;if(S.lockEq)S.margin=S.gap;savePref
 /* ปิดการซูมด้วยสองนิ้ว/แตะสองครั้ง (iOS ไม่สนใจ user-scalable=no จึงต้องกันด้วยเหตุการณ์เหล่านี้) */
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 document.addEventListener('touchmove',e=>{if(e.scale&&e.scale!==1)e.preventDefault()},{passive:false});
+/* กันแตะสองครั้งแล้วขยาย (iOS) : แตะซ้ำภายใน 350ms จะไม่ให้ Safari ซูม แต่ยังส่งคลิกให้ปุ่มเองเพื่อให้กด ＋/− รัว ๆ ได้ */
+(()=>{let lt=0;
+document.addEventListener('touchend',e=>{
+  const now=Date.now(),t=e.target;
+  const typing=t.closest&&t.closest('input:not([type=range]):not([type=checkbox]):not([type=color]):not([type=file]),textarea,select');
+  if(now-lt<350&&!typing){
+    e.preventDefault();
+    const b=t.closest&&t.closest('button,label,.btn,[role=button]');if(b)b.click();
+  }
+  lt=now;
+},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+})();
 bind('#zoom',v=>{const c=selC();if(c)c.zoom=v/100});
 bind('#tsize',v=>{const t=selT();if(t)t.size=v/1000});
 bind('#trot',v=>{const t=selT();if(t)t.rot=v});
