@@ -57,7 +57,13 @@ button{cursor:pointer}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .hint{margin:0;color:var(--mute);font-size:13px}
 .lab{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
-.lab input[type=range]{width:100%;accent-color:var(--acc);margin:0;height:28px}
+.lab input[type=range],.rng{width:100%;accent-color:var(--acc);margin:0;height:28px}
+.nrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute);font-weight:600;margin-top:4px}
+.stp{display:flex;align-items:center;gap:6px}
+.stp u{text-decoration:none;font-size:12px;font-weight:400}
+.step{width:36px;height:36px;border:0;border-radius:10px;background:var(--chip);font-size:19px;font-weight:700;line-height:1;padding:0}
+.step:active{opacity:.6}
+.nin{width:64px;height:36px;text-align:center;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:16px;padding:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 @media(min-width:860px){main{display:grid;grid-template-columns:minmax(0,1fr) 400px;max-width:1180px;margin:0 auto;align-items:start}.stage{height:calc(100vh - var(--hh));height:calc(100dvh - var(--hh))}.ctl{padding-top:14px}}
 </style>
@@ -107,9 +113,14 @@ button{cursor:pointer}
 <div class="thumbs" id="layoutList"></div>
 <h3>สัดส่วนภาพ</h3>
 <div class="chips" id="ratioList"></div>
-<label class="lab">ระยะห่างระหว่างรูป<input type="range" id="gap" min="0" max="60" value="12"></label>
-<label class="lab">ขอบรอบนอก<input type="range" id="margin" min="0" max="60" value="12"></label>
-<label class="lab">มุมโค้ง<input type="range" id="radius" min="0" max="80" value="0"></label>
+<div class="nrow"><span>ระยะห่างระหว่างรูป</span><div class="stp"><button class="step" data-k="gap" data-d="-1" aria-label="ลดระยะห่าง">−</button><input class="nin" type="number" inputmode="numeric" id="gapN" min="0" max="80" step="1"><button class="step" data-k="gap" data-d="1" aria-label="เพิ่มระยะห่าง">＋</button><u>px</u></div></div>
+<input class="rng" type="range" id="gap" min="0" max="80" step="1" value="12">
+<div class="nrow"><span>ขอบรอบนอก</span><div class="stp"><button class="step" data-k="margin" data-d="-1" aria-label="ลดขอบ">−</button><input class="nin" type="number" inputmode="numeric" id="marginN" min="0" max="80" step="1"><button class="step" data-k="margin" data-d="1" aria-label="เพิ่มขอบ">＋</button><u>px</u></div></div>
+<input class="rng" type="range" id="margin" min="0" max="80" step="1" value="12">
+<div class="nrow"><span>มุมโค้ง</span><div class="stp"><button class="step" data-k="radius" data-d="-1" aria-label="ลดมุมโค้ง">−</button><input class="nin" type="number" inputmode="numeric" id="radiusN" min="0" max="200" step="1"><button class="step" data-k="radius" data-d="1" aria-label="เพิ่มมุมโค้ง">＋</button><u>px</u></div></div>
+<input class="rng" type="range" id="radius" min="0" max="200" step="1" value="0">
+<p class="hint">ตัวเลขเป็นพิกเซลบนภาพกว้าง 1080 px (ภาพคมชัด 2160 px จะคูณให้อัตโนมัติ) พิมพ์ตัวเลขเองหรือกด − ＋ เพื่อปรับทีละ 1</p>
+<div class="row"><button class="btn" id="lockEq">ล็อกขอบ = ระยะห่าง</button><button class="btn on" id="hapBtn">สั่นเมื่อเลื่อน</button></div>
 <h3>สีพื้นหลัง</h3>
 <div id="bgSw"></div>
 </div>
@@ -228,7 +239,7 @@ const LAYOUTS={
   rows([4,3,2]),rows([1,2,3,3]),
   [[0,0,1/3,.25],[1/3,0,1/3,.25],[2/3,0,1/3,.25],[0,.25,.25,.5],[.25,.25,.5,.5],[.75,.25,.25,.5],[0,.75,1/3,.25],[1/3,.75,1/3,.25],[2/3,.75,1/3,.25]]]
 };
-const S={ratio:0,layout:0,gap:.012,margin:.012,radius:0,bg:'#ffffff',cells:[],texts:[],selCell:null,selText:null,tab:'photo',id:1,want:null};
+const S={ratio:0,layout:0,gap:12/BASE,margin:12/BASE,radius:0,haptic:true,lockEq:false,bg:'#ffffff',cells:[],texts:[],selCell:null,selText:null,tab:'photo',id:1,want:null};
 const N=()=>Math.min(MAXN,Math.max(1,S.cells.length));
 const selC=()=>S.selCell!=null?(S.cells[S.selCell]||null):null;
 const selT=()=>S.texts.find(t=>t.id===S.selText)||null;
@@ -412,8 +423,8 @@ cv.addEventListener('pointermove',e=>{
     const c=S.cells[drag.i],r=cellRects(cv.width,cv.height)[drag.i];if(!c||!r)return;
     const dx=p.x-drag.lx,dy=p.y-drag.ly;if(Math.hypot(dx,dy)>0)moved=moved||Math.hypot(p.x-drag.lx,p.y-drag.ly)>0;
     const g=geom(c,r),ox=r.w-g.w,oy=r.h-g.h;
-    if(ox<-.5)c.fx=clamp(c.fx+dx/ox,0,1);
-    if(oy<-.5)c.fy=clamp(c.fy+dy/oy,0,1);
+    if(ox<-.5){const v=clamp(c.fx+dx/ox,0,1);if((v===0||v===1)&&v!==c.fx)hap();c.fx=v}
+    if(oy<-.5){const v=clamp(c.fy+dy/oy,0,1);if((v===0||v===1)&&v!==c.fy)hap();c.fy=v}
     drag.lx=p.x;drag.ly=p.y;
   }
   redraw();
@@ -473,7 +484,44 @@ function swapCell(d){
 $('#mvL').onclick=()=>swapCell(-1);$('#mvR').onclick=()=>swapCell(1);
 
 function bind(id,fn){const el=$(id);el.addEventListener('input',()=>{fn(+el.value);redraw()})}
-bind('#gap',v=>S.gap=v/1000);bind('#margin',v=>S.margin=v/1000);bind('#radius',v=>S.radius=v/1000);
+const MAXPX={gap:80,margin:80,radius:200};
+function setDim(k,px,quiet){
+  px=clamp(Math.round(+px)||0,0,MAXPX[k]);S[k]=px/BASE;
+  if(S.lockEq&&(k==='gap'||k==='margin'))S.gap=S.margin=px/BASE;
+  syncDims(quiet?k:null);redraw();
+}
+function syncDims(typing){
+  ['gap','margin','radius'].forEach(k=>{
+    const v=Math.round(S[k]*BASE);$('#'+k).value=v;
+    if(k!==typing&&document.activeElement!==$('#'+k+'N'))$('#'+k+'N').value=v;
+  });
+}
+['gap','margin','radius'].forEach(k=>{
+  $('#'+k).addEventListener('input',()=>setDim(k,$('#'+k).value));
+  $('#'+k+'N').addEventListener('input',e=>{if(e.target.value!=='')setDim(k,e.target.value,true)});
+  $('#'+k+'N').addEventListener('blur',()=>syncDims());
+});
+document.querySelectorAll('.step').forEach(b=>b.onclick=()=>{const k=b.dataset.k;setDim(k,Math.round(S[k]*BASE)+ +b.dataset.d);hap()});
+/* ความสั่น: Android ใช้ navigator.vibrate, iPhone ใช้สวิตช์ซ่อนของ Safari (iOS 17.4+/18) ถ้าเครื่องไม่รองรับจะไม่สั่น */
+const hap=(()=>{
+  let last=0,lab=null;
+  return ()=>{
+    if(!S.haptic)return;const now=performance.now();if(now-last<40)return;last=now;
+    try{
+      if(navigator.vibrate){navigator.vibrate(8);return}
+      if(!lab){
+        lab=document.createElement('label');lab.setAttribute('aria-hidden','true');lab.style.cssText='position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+        const sw=document.createElement('input');sw.type='checkbox';sw.setAttribute('switch','');sw.tabIndex=-1;lab.appendChild(sw);document.body.appendChild(lab);
+      }
+      lab.click();
+    }catch(e){}
+  };
+})();
+document.addEventListener('input',e=>{if(e.target&&e.target.type==='range')hap()},true);
+function savePrefs(){try{localStorage.setItem('collage.prefs',JSON.stringify({haptic:S.haptic,lockEq:S.lockEq}))}catch(e){}}
+try{const p=JSON.parse(localStorage.getItem('collage.prefs')||'{}');if(typeof p.haptic==='boolean')S.haptic=p.haptic;if(typeof p.lockEq==='boolean')S.lockEq=p.lockEq}catch(e){}
+$('#lockEq').onclick=()=>{S.lockEq=!S.lockEq;if(S.lockEq)S.margin=S.gap;savePrefs();sync();redraw()};
+$('#hapBtn').onclick=()=>{S.haptic=!S.haptic;savePrefs();sync();if(S.haptic)hap()};
 bind('#zoom',v=>{const c=selC();if(c)c.zoom=v/100});
 bind('#tsize',v=>{const t=selT();if(t)t.size=v/1000});
 bind('#trot',v=>{const t=selT();if(t)t.rot=v});
@@ -515,7 +563,7 @@ function sync(){
   });
   const rl=$('#ratioList');rl.innerHTML='';
   RATIOS.forEach((r,i)=>{const b=document.createElement('button');b.className='btn'+(i===S.ratio?' on':'');b.textContent=r[0];b.onclick=()=>{setRatio(i);sync()};rl.appendChild(b)});
-  $('#gap').value=Math.round(S.gap*1000);$('#margin').value=Math.round(S.margin*1000);$('#radius').value=Math.round(S.radius*1000);
+  syncDims();$('#lockEq').classList.toggle('on',S.lockEq);$('#hapBtn').classList.toggle('on',S.haptic);
   bgSw.set(S.bg);
   $('#textCtl').hidden=!t;$('#hintText').hidden=!!t;
   if(t){
@@ -596,7 +644,7 @@ function look(){
     texts:S.texts.map(({text,x,y,size,color,bg,bgA,bgOn,font,bold,rot})=>({text,x,y,size,color,bg,bgA,bgOn,font,bold,rot}))};
 }
 function applyLook(o){
-  S.ratio=Math.round(num(o.ratio,0,RATIOS.length-1,0));S.gap=num(o.gap,0,.06,.012);S.margin=num(o.margin,0,.06,.012);S.radius=num(o.radius,0,.08,0);
+  S.ratio=Math.round(num(o.ratio,0,RATIOS.length-1,0));S.gap=num(o.gap,0,80/BASE,12/BASE);S.margin=num(o.margin,0,80/BASE,12/BASE);S.radius=num(o.radius,0,200/BASE,0);
   S.bg=hex(o.bg)?o.bg:'#ffffff';
   S.texts=(Array.isArray(o.texts)?o.texts:[]).slice(0,20).map(cleanText);S.selText=null;
   const n=Math.round(num(o.n,1,MAXN,1)),l=Math.round(num(o.layout,0,9,0));
