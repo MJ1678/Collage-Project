@@ -545,6 +545,20 @@ document.addEventListener('touchend',e=>{
 },{passive:false});
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 })();
+/* แตะสองทีที่แถบเลื่อน = กลับค่าเริ่มต้น (ค่าที่เขียนไว้ใน value ของแถบนั้น) */
+(()=>{
+  const reset=el=>{el.value=el.defaultValue;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));hap()};
+  let st=null,lastEl=null,lastT=0;
+  document.addEventListener('touchstart',e=>{const t=e.touches[0];st=e.touches.length===1?{x:t.clientX,y:t.clientY,t:Date.now()}:null},{passive:true});
+  document.addEventListener('touchend',e=>{
+    const el=e.target;if(!el||el.type!=='range'||!st)return;
+    const t=e.changedTouches[0],tap=Math.hypot(t.clientX-st.x,t.clientY-st.y)<10&&Date.now()-st.t<300;st=null;
+    if(!tap){lastEl=null;return}
+    const now=Date.now();
+    if(lastEl===el&&now-lastT<400){lastEl=null;reset(el)}else{lastEl=el;lastT=now}
+  },{passive:true});
+  document.addEventListener('dblclick',e=>{if(e.target&&e.target.type==='range')reset(e.target)});
+})();
 bind('#zoom',v=>{const c=selC();if(c)c.zoom=v/100});
 bind('#tsize',v=>{const t=selT();if(t)t.size=v/1000});
 bind('#trot',v=>{const t=selT();if(t)t.rot=v});
