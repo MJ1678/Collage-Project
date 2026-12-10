@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คอลลาจรูป</title>
+<meta name="claude:search" content="Photo collage maker for phones. Pick several photos, choose a grid layout and aspect ratio, drag and pinch-zoom each photo, add captions with a chosen font, text color and text background color, then save the finished collage as a PNG. Looks like a mobile photo-grid or layout app. Also called photo grid, picture collage, photo layout, photo frame.">
+<link rel="artifact-thumbnail" href="thumb.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Kanit:wght@400;700&family=Prompt:wght@400;700&family=Mali:wght@400;700&family=Charmonman:wght@400;700&family=Pattaya&display=swap">
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--mute:#6e6e73;--line:#dcdce2;--acc:#0a84ff;--chip:#e9e9ee;--hh:52px;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--mute:#9a9aa1;--line:#38383a;--chip:#2c2c2e}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Sarabun,system-ui,-apple-system,"Helvetica Neue",sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+<style>
+.top{position:sticky;top:0;z-index:20;height:var(--hh);display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:var(--bg)}
+.top h1{margin:0;font-size:19px;font-weight:700}
+.btn{border:0;background:var(--chip);border-radius:10px;padding:9px 13px;font-weight:600;line-height:1.1}
+.btn:active{opacity:.7}
+.btn.primary{background:var(--acc);color:#fff}
+.btn.danger{color:#ff453a}
+.btn.on{background:var(--acc);color:#fff}
+.btn:disabled{opacity:.4}
+</style>
+<h1>คอลลาจรูป</h1>
+<button class="btn primary" id="saveBtn">บันทึกรูป</button>
+</header>
+
+<main>
+<section class="stage" id="stage">
+<style>
+.stage{position:sticky;top:var(--hh);z-index:10;height:46vh;height:46dvh;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:4px 14px 10px;overflow:hidden}
+#cv{display:block;touch-action:none;border-radius:3px;box-shadow:0 2px 16px rgba(0,0,0,.28);background:#fff;user-select:none;-webkit-user-select:none}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:rgba(30,30,32,.94);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+<canvas id="cv" width="1080" height="1080"></canvas>
+</section>
+
+<section class="ctl">
+<style>
+.ctl{padding:4px 14px calc(40px + env(safe-area-inset-bottom))}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--chip);border-radius:11px;padding:3px;margin-bottom:12px}
+.tabs button{border:0;background:none;padding:8px 2px;border-radius:9px;font-weight:600;color:var(--mute);font-size:14px}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.panel{background:var(--card);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.panel h3{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.hint{margin:0;color:var(--mute);font-size:13px}
+.lab{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
+.lab input[type=range]{width:100%;accent-color:var(--acc);margin:0;height:28px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+@media(min-width:860px){main{display:grid;grid-template-columns:minmax(0,1fr) 400px;max-width:1180px;margin:0 auto;align-items:start}.stage{height:calc(100vh - var(--hh));height:calc(100dvh - var(--hh))}.ctl{padding-top:14px}}
+</style>
+<nav class="tabs" id="tabs">
+<button data-tab="photo" class="on">รูปภาพ</button>
+<button data-tab="layout">เลย์เอาต์</button>
+<button data-tab="text">ข้อความ</button>
+<button data-tab="style">รูปแบบ</button>
+</nav>
+
+<div class="panel" id="p-photo">
+<style>
+.dot{width:34px;height:34px;border-radius:50%;border:1px solid rgba(128,128,128,.4);padding:0}
+.dot.on{outline:3px solid var(--acc);outline-offset:2px}
+.dot.none{background:var(--card);color:var(--mute);font-size:16px}
+.rainbow{position:relative;display:block;width:34px;height:34px;border-radius:50%;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);overflow:hidden}
+.rainbow input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0}
+.sw{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:3px}
+</style>
+<div class="row">
+<button class="btn primary" id="addBtn">＋ เพิ่มรูป</button>
+<button class="btn" id="sampleBtn">ลองรูปตัวอย่าง</button>
+<button class="btn" id="nextBtn" hidden>ภาพถัดไป (เก็บรูปแบบ)</button>
+</div>
+<p class="hint" id="hintPhoto"></p>
+<div id="cellCtl" hidden>
+<label class="lab">ซูมรูปในช่อง<input type="range" id="zoom" min="100" max="400" value="100"></label>
+<div class="row" style="margin-top:8px">
+<button class="btn" id="repBtn">เปลี่ยนรูป</button>
+<button class="btn" id="mvL">◀ สลับก่อนหน้า</button>
+<button class="btn" id="mvR">สลับถัดไป ▶</button>
+<button class="btn" id="resetPos">รีเซ็ตตำแหน่ง</button>
+<button class="btn danger" id="delCell">ลบรูป</button>
+</div>
+</div>
+</div>
+
+<div class="panel" id="p-layout" hidden>
+<style>
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;padding:3px}
+.thumb{flex:0 0 auto;width:58px;height:58px;border:2px solid transparent;background:var(--chip);border-radius:10px;padding:4px}
+.thumb.on{border-color:var(--acc)}
+.thumb svg{width:100%;height:100%;display:block}
+.thumb rect{fill:var(--mute)}
+</style>
+<h3>เลย์เอาต์สำหรับ <span id="nCount">1</span> รูป</h3>
+<div class="thumbs" id="layoutList"></div>
+<h3>สัดส่วนภาพ</h3>
+<div class="chips" id="ratioList"></div>
+<label class="lab">ระยะห่างระหว่างรูป<input type="range" id="gap" min="0" max="60" value="12"></label>
+<label class="lab">ขอบรอบนอก<input type="range" id="margin" min="0" max="60" value="12"></label>
+<label class="lab">มุมโค้ง<input type="range" id="radius" min="0" max="80" value="0"></label>
+<h3>สีพื้นหลัง</h3>
+<div id="bgSw"></div>
+</div>
+
+<div class="panel" id="p-text" hidden>
+<style>
+#tx{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;resize:vertical;font-size:16px}
+.fontchip{font-size:16px}
+</style>
+<div class="row"><button class="btn primary" id="addText">＋ เพิ่มข้อความ</button></div>
+<p class="hint" id="hintText">กด “เพิ่มข้อความ” หรือแตะข้อความบนรูปเพื่อแก้ไข ลากเพื่อย้าย ใช้สองนิ้วหนีบเพื่อย่อ/ขยายและหมุน</p>
+<div id="textCtl" hidden style="display:flex;flex-direction:column;gap:12px">
+<textarea id="tx" rows="2" placeholder="พิมพ์ข้อความ"></textarea>
+<h3>ฟอนต์</h3>
+<div class="chips" id="fontList"></div>
+<label class="lab">ขนาดตัวอักษร<input type="range" id="tsize" min="20" max="300" value="80"></label>
+<div class="row"><button class="btn" id="tBold">ตัวหนา</button></div>
+<h3>สีตัวอักษร</h3>
+<div id="tcSw"></div>
+<h3>สีพื้นหลังข้อความ</h3>
+<div id="tbSw"></div>
+<label class="lab">ความทึบของพื้นหลังข้อความ<input type="range" id="tbA" min="0" max="100" value="60"></label>
+<label class="lab">หมุนข้อความ<input type="range" id="trot" min="-180" max="180" value="0"></label>
+<div class="row"><button class="btn" id="tDup">ทำสำเนา</button><button class="btn danger" id="tDel">ลบข้อความ</button></div>
+</div>
+</div>
+
+<div class="panel" id="p-style" hidden>
+<style>
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:8px 10px}
+.item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.item .nm small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.x{border:0;background:none;color:#ff453a;font-size:17px;padding:4px 8px}
+.stybtn{flex:1;min-width:0;border:0;border-radius:8px;padding:8px 10px;background:#9a9aa3;text-align:center;overflow:hidden}
+.stybtn span{display:inline-block;padding:2px 10px;border-radius:6px;white-space:nowrap}
+.nameRow{display:flex;gap:8px}
+#tplName{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 10px;font-size:16px}
+</style>
+<p class="hint" id="storeNote">กำลังเชื่อมต่อที่เก็บข้อมูล…</p>
+<h3>แม่แบบทั้งภาพ</h3>
+<p class="hint">จำเลย์เอาต์ สัดส่วน ระยะห่าง สีพื้น และข้อความทั้งหมดบนภาพ (ไม่เก็บรูปถ่าย) แล้วกด “ใช้” กับภาพใหม่ได้ทันที</p>
+<div class="nameRow"><input id="tplName" placeholder="ตั้งชื่อแม่แบบ" maxlength="40"><button class="btn primary" id="tplSave">บันทึกแบบนี้</button></div>
+<div class="list" id="tplList"></div>
+<h3>สไตล์ข้อความ</h3>
+<p class="hint">จำฟอนต์ ขนาด สีตัวอักษร และสีพื้นของข้อความที่เลือกอยู่ แตะสไตล์เพื่อใช้กับข้อความที่เลือก (ถ้าไม่ได้เลือก จะเพิ่มข้อความใหม่)</p>
+<div class="row"><button class="btn primary" id="stySave">บันทึกสไตล์ข้อความที่เลือก</button></div>
+<div class="list" id="styList"></div>
+<p class="hint">นอกจากนี้ แอปจะจำรูปแบบล่าสุดที่คุณใช้ให้อัตโนมัติ เปิดครั้งหน้าก็ได้เลย์เอาต์และข้อความเดิมกลับมา</p>
+</div>
+</section>
+</main>
+
+<div id="modal" hidden>
+<style>
+#modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:520px;max-height:94dvh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.sheet h2{margin:0;font-size:17px}
+.prev{background:repeating-conic-gradient(#8883 0 25%,#0000 0 50%) 0 0/16px 16px;border-radius:8px;display:flex;justify-content:center;padding:6px;min-height:120px;align-items:center}
+.prev img{max-width:100%;max-height:44vh;object-fit:contain;display:block;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+@media(min-width:600px){#modal{align-items:center}.sheet{border-radius:18px}}
+</style>
+<div class="sheet">
+<h2>บันทึกรูปคอลลาจ</h2>
+<div class="prev"><img id="outImg" alt="ภาพคอลลาจที่จะบันทึก"></div>
+<div class="chips" id="qList">
+<button class="btn on" data-q="1">ปกติ 1080 px</button>
+<button class="btn" data-q="2">คมชัด 2160 px</button>
+</div>
+<button class="btn primary" id="doSave" style="padding:13px">บันทึกลงเครื่อง</button>
+<h3 style="margin:2px 0 0;font-size:13px;color:var(--mute)">ทำภาพถัดไป (เลือกรูปใหม่ เก็บเลย์เอาต์และสไตล์ไว้)</h3>
+<div class="row"><button class="btn" id="nextKeep">เก็บข้อความไว้</button><button class="btn" id="nextClear">ล้างข้อความ</button></div>
+<p class="hint" id="saveHint">ถ้าปุ่มบันทึกใช้ไม่ได้ ให้กดค้างที่รูปด้านบน แล้วเลือก “เพิ่มลงในรูปภาพ” หรือ “บันทึกรูปภาพ”</p>
+<button class="btn" id="closeM">ปิด</button>
+</div>
+</div>
+<div id="toast" role="status"></div>
+<input type="file" id="fileAdd" accept="image/*" multiple hidden>
+<input type="file" id="fileRep" accept="image/*" hidden>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const BASE=1080,MAXN=9;
+const FONTS=['Kanit','Prompt','Sarabun','Mali','Charmonman','Pattaya'];
+const SW=['#ffffff','#111111','#ff3b5c','#ff9f0a','#ffd60a','#30d158','#0a84ff','#bf5af2','#ffc0cb','#8e8e93'];
+const RATIOS=[['1:1',1,1],['4:5',4,5],['3:4',3,4],['9:16',9,16],['16:9',16,9],['4:3',4,3]];
+const rows=s=>{const r=[],n=s.length;s.forEach((c,i)=>{for(let j=0;j<c;j++)r.push([j/c,i/n,1/c,1/n])});return r};
+const cols=s=>rows(s).map(([x,y,w,h])=>[y,x,h,w]);
+const LAYOUTS={
+1:[rows([1])],
+2:[rows([1,1]),cols([1,1]),[[0,0,.62,1],[.62,0,.38,1]],
+  [[0,0,.38,1],[.38,0,.62,1]],[[0,0,1,.62],[0,.62,1,.38]],[[0,0,1,.38],[0,.38,1,.62]],[[0,0,1,1],[.58,.58,.36,.36]]],
+3:[rows([1,1,1]),cols([1,1,1]),[[0,0,.5,1],[.5,0,.5,.5],[.5,.5,.5,.5]],[[0,0,1,.5],[0,.5,.5,.5],[.5,.5,.5,.5]],
+  [[0,0,.5,.5],[0,.5,.5,.5],[.5,0,.5,1]],[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,1,.5]],
+  [[0,0,.66,1],[.66,0,.34,.5],[.66,.5,.34,.5]],[[0,0,1,.62],[0,.62,.5,.38],[.5,.62,.5,.38]],
+  [[0,0,.25,1],[.25,0,.5,1],[.75,0,.25,1]],[[0,0,1,.25],[0,.25,1,.5],[0,.75,1,.25]]],
+4:[rows([2,2]),[[0,0,.5,1],[.5,0,.5,1/3],[.5,1/3,.5,1/3],[.5,2/3,.5,1/3]],rows([1,3]),rows([1,2,1]),
+  cols([1,1,1,1]),rows([1,1,1,1]),[[0,0,.5,1/3],[0,1/3,.5,1/3],[0,2/3,.5,1/3],[.5,0,.5,1]],rows([3,1]),
+  [[0,0,1,.62],[0,.62,1/3,.38],[1/3,.62,1/3,.38],[2/3,.62,1/3,.38]],
+  [[0,0,.62,1],[.62,0,.38,1/3],[.62,1/3,.38,1/3],[.62,2/3,.38,1/3]],cols([1,2,1])],
+5:[rows([2,3]),rows([3,2]),[[0,0,.5,1],[.5,0,.25,.5],[.75,0,.25,.5],[.5,.5,.25,.5],[.75,.5,.25,.5]],rows([1,2,2]),
+  [[0,0,.55,.45],[.55,0,.45,.55],[.45,.55,.55,.45],[0,.45,.45,.55],[.35,.35,.3,.3]],
+  cols([2,3]),cols([3,2]),rows([1,4]),rows([4,1]),
+  [[0,0,.6,.6],[.6,0,.4,.3],[.6,.3,.4,.3],[0,.6,.5,.4],[.5,.6,.5,.4]],rows([2,1,2])],
+6:[rows([3,3]),rows([2,2,2]),rows([1,2,3]),
+  [[0,0,2/3,2/3],[2/3,0,1/3,1/3],[2/3,1/3,1/3,1/3],[0,2/3,1/3,1/3],[1/3,2/3,1/3,1/3],[2/3,2/3,1/3,1/3]],
+  rows([2,4]),rows([1,4,1]),rows([3,2,1]),cols([1,2,3])],
+7:[rows([2,3,2]),rows([3,4]),rows([1,3,3]),
+  rows([4,3]),rows([3,3,1]),rows([1,2,4]),
+  [[0,0,.5,1],[.5,0,.25,1/3],[.75,0,.25,1/3],[.5,1/3,.25,1/3],[.75,1/3,.25,1/3],[.5,2/3,.25,1/3],[.75,2/3,.25,1/3]]],
+8:[rows([4,4]),rows([2,3,3]),rows([2,2,2,2]),
+  rows([3,3,2]),rows([2,4,2]),rows([1,3,4]),rows([3,2,3])],
+9:[rows([3,3,3]),rows([2,3,4]),rows([4,5]),
+  rows([4,3,2]),rows([1,2,3,3]),
+  [[0,0,1/3,.25],[1/3,0,1/3,.25],[2/3,0,1/3,.25],[0,.25,.25,.5],[.25,.25,.5,.5],[.75,.25,.25,.5],[0,.75,1/3,.25],[1/3,.75,1/3,.25],[2/3,.75,1/3,.25]]]
+};
+const S={ratio:0,layout:0,gap:.012,margin:.012,radius:0,bg:'#ffffff',cells:[],texts:[],selCell:null,selText:null,tab:'photo',id:1,want:null};
+const N=()=>Math.min(MAXN,Math.max(1,S.cells.length));
+const selC=()=>S.selCell!=null?(S.cells[S.selCell]||null):null;
+const selT=()=>S.texts.find(t=>t.id===S.selText)||null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- drawing ---------- */
+function rr(c,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function cellRects(W,H){
+  const L=LAYOUTS[N()][Math.min(S.layout,LAYOUTS[N()].length-1)];
+  const m=S.margin*W,g=S.gap*W,aw=W-2*m,ah=H-2*m,e=1e-6;
+  return L.map(([x,y,w,h])=>{
+    let x0=m+x*aw,y0=m+y*ah,x1=x0+w*aw,y1=y0+h*ah;
+    if(x>e)x0+=g/2; if(x+w<1-e)x1-=g/2; if(y>e)y0+=g/2; if(y+h<1-e)y1-=g/2;
+    return {x:x0,y:y0,w:x1-x0,h:y1-y0};
+  });
+}
+function geom(cell,r){
+  const iw=cell.src.width,ih=cell.src.height,k=Math.max(r.w/iw,r.h/ih)*cell.zoom,dw=iw*k,dh=ih*k;
+  return {x:r.x+(r.w-dw)*cell.fx,y:r.y+(r.h-dh)*cell.fy,w:dw,h:dh};
+}
+const fontStr=(t,px)=>`${t.bold?700:400} ${px}px "${t.font}","Sarabun",sans-serif`;
+function measure(c,t,W){
+  const px=t.size*W;c.font=fontStr(t,px);
+  const lines=(t.text||' ').split('\n'),lh=px*1.3;let mw=0;
+  lines.forEach(l=>{mw=Math.max(mw,c.measureText(l).width)});
+  const padX=px*.45,padY=px*.22;
+  return {px,lines,lh,padX,padY,w:mw+padX*2,h:lines.length*lh+padY*2};
+}
+function drawText(c,t,W,H,ui){
+  const m=measure(c,t,W);
+  c.save();c.translate(t.x*W,t.y*H);c.rotate(t.rot*Math.PI/180);
+  if(t.bgOn&&t.bgA>0){c.globalAlpha=t.bgA;c.fillStyle=t.bg;rr(c,-m.w/2,-m.h/2,m.w,m.h,m.px*.28);c.fill();c.globalAlpha=1}
+  c.fillStyle=t.color;c.textAlign='center';c.textBaseline='middle';c.font=fontStr(t,m.px);
+  m.lines.forEach((l,i)=>c.fillText(l,0,-m.h/2+m.padY+m.lh*(i+.5)));
+  if(ui&&t.id===S.selText){
+    const k=W/BASE;c.setLineDash([14*k,9*k]);
+    c.lineWidth=7*k;c.strokeStyle='rgba(255,255,255,.9)';rr(c,-m.w/2-8*k,-m.h/2-8*k,m.w+16*k,m.h+16*k,10*k);c.stroke();
+    c.lineWidth=4*k;c.strokeStyle='#0a84ff';c.stroke();
+  }
+  c.restore();
+}
+function draw(c,W,H,ui){
+  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  c.fillStyle=S.bg;c.fillRect(0,0,W,H);
+  const rects=cellRects(W,H),rad=S.radius*W,k=W/BASE;
+  rects.forEach((r,i)=>{
+    const cell=S.cells[i];
+    c.save();rr(c,r.x,r.y,r.w,r.h,rad);c.clip();
+    if(cell&&cell.src){const g=geom(cell,r);c.drawImage(cell.src,g.x,g.y,g.w,g.h)}
+    else{
+      c.fillStyle='#d9d9e0';c.fillRect(r.x,r.y,r.w,r.h);
+      if(ui){
+        const cx=r.x+r.w/2,cy=r.y+r.h/2;c.strokeStyle='#8e8e93';c.lineWidth=8*k;c.lineCap='round';
+        c.beginPath();c.moveTo(cx-40*k,cy-30*k);c.lineTo(cx+40*k,cy-30*k);c.moveTo(cx,cy-70*k);c.lineTo(cx,cy+10*k);c.stroke();
+        c.fillStyle='#6e6e73';c.textAlign='center';c.textBaseline='middle';c.font=`600 ${44*k}px Sarabun,sans-serif`;
+        c.fillText('แตะเพื่อเลือกรูป',cx,cy+70*k);
+      }
+    }
+    c.restore();
+    if(ui&&S.selCell===i&&cell){c.save();c.lineWidth=8*k;c.strokeStyle='#0a84ff';rr(c,r.x+4*k,r.y+4*k,r.w-8*k,r.h-8*k,Math.max(0,rad-4*k));c.stroke();c.restore()}
+  });
+  S.texts.forEach(t=>drawText(c,t,W,H,ui));
+  c.restore();
+}
+let raf=0;
+function redraw(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw(ctx,cv.width,cv.height,true)})}
+function fit(){
+  const st=$('#stage'),aw=st.clientWidth-28,ah=st.clientHeight-14;
+  if(aw<=0||ah<=0)return;
+  const s=Math.min(aw/cv.width,ah/cv.height);
+  cv.style.width=Math.floor(cv.width*s)+'px';cv.style.height=Math.floor(cv.height*s)+'px';
+}
+function setRatio(i){
+  S.ratio=i;const r=RATIOS[i];cv.width=BASE;cv.height=Math.round(BASE*r[2]/r[1]);fit();redraw();
+}
+new ResizeObserver(fit).observe($('#stage'));
+
+/* ---------- images ---------- */
+function loadFile(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{
+      const M=2400,k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c);
+    };
+    im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('load'))};
+    im.src=url;
+  });
+}
+const newCell=it=>({src:it.src,key:it.key||'',zoom:1,fx:.5,fy:.5});
+function pushCells(items){
+  const prev=S.cells.length,room=MAXN-prev,use=items.slice(0,room);
+  use.forEach(it=>S.cells.push(newCell(it)));
+  if(items.length>room)toast('ใส่ได้สูงสุด '+MAXN+' รูป');
+  if(use.length){fixLayout(Math.max(1,prev));S.selCell=S.cells.length-1;S.selText=null;if(S.tab==='text')S.tab='photo'}
+  sync();redraw();
+}
+function fixLayout(prevN){
+  const L=LAYOUTS[N()].length;
+  if(S.want&&S.cells.length&&N()===S.want.n)S.layout=Math.min(S.want.layout,L-1);
+  else if(N()!==prevN)S.layout=0;
+  else S.layout=Math.min(S.layout,L-1);
+}
+async function addFiles(files){
+  const list=[...files].filter(f=>f.type.startsWith('image/')||/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+  if(!list.length)return;
+  toast('กำลังโหลดรูป…');
+  const out=[],have=new Set(S.cells.map(c=>c.key).filter(Boolean));let dup=0;
+  for(const f of list){
+    const key=`${f.name}|${f.size}|${f.lastModified}`;
+    if(have.has(key)){dup++;continue}
+    have.add(key);
+    try{out.push({src:await loadFile(f),key})}catch(e){toast('เปิดรูปบางรูปไม่ได้')}
+  }
+  if(out.length)pushCells(out);
+  if(dup)toast(`ข้าม ${dup} รูปที่เลือกไปแล้ว`);
+}
+function makeSample(i){
+  const dims=[[1600,1100],[1100,1500],[1400,1400],[1700,1000],[1000,1300],[1500,1500]][i%6],[w,h]=dims;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),hue=(i*67+200)%360;
+  let g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,`hsl(${hue},80%,72%)`);g.addColorStop(1,`hsl(${(hue+50)%360},85%,88%)`);x.fillStyle=g;x.fillRect(0,0,w,h);
+  x.fillStyle='rgba(255,255,255,.85)';x.beginPath();x.arc(w*.72,h*.28,Math.min(w,h)*.11,0,7);x.fill();
+  [[.35,.7,`hsl(${(hue+140)%360},45%,38%)`],[.75,.8,`hsl(${(hue+160)%360},50%,28%)`]].forEach(([px,py,col])=>{
+    x.fillStyle=col;x.beginPath();x.moveTo(0,h);x.lineTo(0,h*py);x.quadraticCurveTo(w*px,h*(py-.3),w*(px+.4),h*py);x.lineTo(w,h*(py+.05));x.lineTo(w,h);x.fill();
+  });
+  x.fillStyle='rgba(255,255,255,.9)';x.font=`700 ${Math.min(w,h)*.22}px sans-serif`;x.textAlign='left';x.textBaseline='top';x.fillText(String(i+1),w*.05,h*.03);
+  return c;
+}
+
+/* ---------- selection / tabs ---------- */
+function setTab(t){S.tab=t;sync()}
+function selectCell(i){S.selCell=i;S.selText=null;if(S.tab==='text')S.tab='photo';sync();redraw()}
+function selectText(id){S.selText=id;S.selCell=null;S.tab='text';sync();redraw()}
+function deselect(){S.selCell=null;S.selText=null;sync();redraw()}
+
+/* ---------- pointer interaction ---------- */
+const ptrs=new Map();let drag=null,pinch=null,moved=false;
+const pt=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
+function hitText(p){
+  const W=cv.width,H=cv.height,k=W/BASE;
+  for(let i=S.texts.length-1;i>=0;i--){
+    const t=S.texts[i],m=measure(ctx,t,W),a=-t.rot*Math.PI/180,dx=p.x-t.x*W,dy=p.y-t.y*H;
+    const lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a);
+    if(Math.abs(lx)<=Math.max(m.w/2,30*k)+8*k&&Math.abs(ly)<=Math.max(m.h/2,30*k)+8*k)return t;
+  }
+  return null;
+}
+function hitCell(p){const R=cellRects(cv.width,cv.height);for(let i=R.length-1;i>=0;i--){const r=R[i];if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h)return i}return -1}
+function startPinch(){
+  const [a,b]=[...ptrs.values()];
+  if(S.selText==null&&S.selCell==null){const ci=hitCell(a);if(ci>=0&&S.cells[ci])selectCell(ci)}
+  const t=selT(),c=selC();
+  pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,ang:Math.atan2(b.y-a.y,b.x-a.x),size:t?t.size:0,rot:t?t.rot:0,zoom:c?c.zoom:1};
+}
+cv.addEventListener('pointerdown',e=>{
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  const p=pt(e);ptrs.set(e.pointerId,p);moved=false;
+  if(ptrs.size===2){drag=null;startPinch();return}
+  if(ptrs.size>2)return;
+  const t=hitText(p);
+  if(t){selectText(t.id);drag={kind:'t',t,sx:p.x,sy:p.y,ox:t.x,oy:t.y};return}
+  const ci=hitCell(p);
+  if(ci>=0&&S.cells[ci]){selectCell(ci);drag={kind:'c',i:ci,lx:p.x,ly:p.y}}
+  else if(ci<0)deselect();
+});
+cv.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId))return;
+  const p=pt(e);ptrs.set(e.pointerId,p);
+  if(ptrs.size>=2&&pinch){
+    const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,f=d/pinch.d,t=selT(),c=selC();
+    if(t){t.size=clamp(pinch.size*f,.02,.3);t.rot=((pinch.rot+(Math.atan2(b.y-a.y,b.x-a.x)-pinch.ang)*180/Math.PI+540)%360)-180;syncTextSliders()}
+    else if(c){c.zoom=clamp(pinch.zoom*f,1,4);$('#zoom').value=Math.round(c.zoom*100)}
+    moved=true;redraw();return;
+  }
+  if(!drag)return;
+  if(drag.kind==='t'){
+    const dx=p.x-drag.sx,dy=p.y-drag.sy;if(Math.hypot(dx,dy)>6)moved=true;
+    drag.t.x=clamp(drag.ox+dx/cv.width,0,1);drag.t.y=clamp(drag.oy+dy/cv.height,0,1);
+  }else{
+    const c=S.cells[drag.i],r=cellRects(cv.width,cv.height)[drag.i];if(!c||!r)return;
+    const dx=p.x-drag.lx,dy=p.y-drag.ly;if(Math.hypot(dx,dy)>0)moved=moved||Math.hypot(p.x-drag.lx,p.y-drag.ly)>0;
+    const g=geom(c,r),ox=r.w-g.w,oy=r.h-g.h;
+    if(ox<-.5)c.fx=clamp(c.fx+dx/ox,0,1);
+    if(oy<-.5)c.fy=clamp(c.fy+dy/oy,0,1);
+    drag.lx=p.x;drag.ly=p.y;
+  }
+  redraw();
+});
+const endPtr=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===0)drag=null};
+cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
+cv.addEventListener('click',e=>{
+  if(moved||S.cells.length)return;
+  const p=pt(e);if(!hitText(p))$('#fileAdd').click();
+});
+cv.addEventListener('wheel',e=>{
+  const f=Math.exp(-e.deltaY*.0015),t=selT(),c=selC();
+  if(!t&&!c)return;e.preventDefault();
+  if(t){t.size=clamp(t.size*f,.02,.3);syncTextSliders()}else{c.zoom=clamp(c.zoom*f,1,4);$('#zoom').value=Math.round(c.zoom*100)}
+  redraw();
+},{passive:false});
+window.addEventListener('keydown',e=>{
+  if((e.key==='Delete'||e.key==='Backspace')&&S.selText!=null&&!/TEXTAREA|INPUT/.test(document.activeElement.tagName)){delText()}
+});
+
+/* ---------- controls ---------- */
+function swatches(el,onPick,onNone){
+  el.className='sw';el.innerHTML='';
+  const btns=SW.map(c=>{const b=document.createElement('button');b.className='dot';b.style.background=c;b.setAttribute('aria-label','สี '+c);b.onclick=()=>onPick(c);el.appendChild(b);return b});
+  let none=null;
+  if(onNone){none=document.createElement('button');none.className='dot none';none.textContent='∅';none.setAttribute('aria-label','ไม่มีพื้นหลัง');none.onclick=onNone;el.appendChild(none)}
+  const lab=document.createElement('label');lab.className='rainbow';lab.title='เลือกสีเอง';
+  const inp=document.createElement('input');inp.type='color';inp.setAttribute('aria-label','เลือกสีเอง');inp.oninput=()=>onPick(inp.value);lab.appendChild(inp);el.appendChild(lab);
+  return {set(color,isNone){
+    btns.forEach((b,i)=>b.classList.toggle('on',!isNone&&SW[i]===String(color).toLowerCase()));
+    if(none)none.classList.toggle('on',!!isNone);
+    if(/^#[0-9a-f]{6}$/i.test(color))inp.value=color;
+  }};
+}
+const bgSw=swatches($('#bgSw'),c=>{S.bg=c;bgSw.set(c);redraw()});
+const tcSw=swatches($('#tcSw'),c=>{const t=selT();if(t){t.color=c;tcSw.set(c);redraw()}});
+const tbSw=swatches($('#tbSw'),c=>{const t=selT();if(t){t.bg=c;t.bgOn=true;if(t.bgA<.05)t.bgA=.7;tbSw.set(c,false);syncTextSliders();redraw()}},()=>{const t=selT();if(t){t.bgOn=false;tbSw.set(t.bg,true);redraw()}});
+
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)});
+$('#addBtn').onclick=()=>$('#fileAdd').click();
+let sampleN=0;
+$('#sampleBtn').onclick=()=>{const k=S.cells.length,add=Math.min(4,MAXN-k);if(add<=0)return toast('ใส่ได้สูงสุด '+MAXN+' รูป');pushCells(Array.from({length:add},(_,i)=>({src:makeSample(k+i),key:'sample-'+(sampleN++)})))};
+$('#fileAdd').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('#fileRep').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';const c=selC();if(!f||!c)return;
+  try{c.src=await loadFile(f);c.key=`${f.name}|${f.size}|${f.lastModified}`;c.zoom=1;c.fx=c.fy=.5;sync();redraw()}catch(_){toast('เปิดรูปนี้ไม่ได้')}
+};
+$('#repBtn').onclick=()=>$('#fileRep').click();
+$('#resetPos').onclick=()=>{const c=selC();if(c){c.zoom=1;c.fx=c.fy=.5;sync();redraw()}};
+$('#delCell').onclick=()=>{
+  if(S.selCell==null)return;const n0=N();S.cells.splice(S.selCell,1);S.selCell=null;fixLayout(n0);sync();redraw();
+};
+function swapCell(d){
+  const i=S.selCell,j=i+d;if(i==null||j<0||j>=S.cells.length)return;
+  [S.cells[i],S.cells[j]]=[S.cells[j],S.cells[i]];S.selCell=j;redraw();
+}
+$('#mvL').onclick=()=>swapCell(-1);$('#mvR').onclick=()=>swapCell(1);
+
+function bind(id,fn){const el=$(id);el.addEventListener('input',()=>{fn(+el.value);redraw()})}
+bind('#gap',v=>S.gap=v/1000);bind('#margin',v=>S.margin=v/1000);bind('#radius',v=>S.radius=v/1000);
+bind('#zoom',v=>{const c=selC();if(c)c.zoom=v/100});
+bind('#tsize',v=>{const t=selT();if(t)t.size=v/1000});
+bind('#trot',v=>{const t=selT();if(t)t.rot=v});
+bind('#tbA',v=>{const t=selT();if(t){t.bgA=v/100;if(v>0&&!t.bgOn){t.bgOn=true;tbSw.set(t.bg,false)}}});
+
+function newText(base){
+  const n=S.texts.length;
+  const t=Object.assign({id:S.id++,text:'ข้อความของคุณ',x:.5,y:clamp(.5+n*.07,.1,.9),size:.075,color:'#ffffff',bg:'#111111',bgA:.6,bgOn:true,font:'Kanit',bold:true,rot:0},base||{});
+  S.texts.push(t);selectText(t.id);return t;
+}
+$('#addText').onclick=()=>{newText();setTimeout(()=>{try{$('#tx').focus();$('#tx').select()}catch(_){}} ,0)};
+$('#tx').addEventListener('input',e=>{const t=selT();if(t){t.text=e.target.value;redraw()}});
+$('#tBold').onclick=()=>{const t=selT();if(t){t.bold=!t.bold;$('#tBold').classList.toggle('on',t.bold);redraw()}};
+function delText(){S.texts=S.texts.filter(t=>t.id!==S.selText);S.selText=null;sync();redraw()}
+$('#tDel').onclick=delText;
+$('#tDup').onclick=()=>{const t=selT();if(t)newText(Object.assign({},t,{id:0,x:clamp(t.x+.04,0,1),y:clamp(t.y+.05,0,1)}))};
+FONTS.forEach(f=>{
+  const b=document.createElement('button');b.className='btn fontchip';b.textContent='กขค Abc';b.style.fontFamily=`"${f}",sans-serif`;b.dataset.f=f;b.setAttribute('aria-label','ฟอนต์ '+f);
+  b.onclick=()=>{const t=selT();if(t){t.font=f;sync();redraw()}};$('#fontList').appendChild(b);
+});
+
+function syncTextSliders(){
+  const t=selT();if(!t)return;
+  $('#tsize').value=Math.round(t.size*1000);$('#trot').value=Math.round(t.rot);$('#tbA').value=Math.round(t.bgOn?t.bgA*100:0);
+}
+function sync(){
+  const n=N(),c=selC(),t=selT();
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
+  ['photo','layout','text','style'].forEach(k=>$('#p-'+k).hidden=S.tab!==k);
+  $('#nextBtn').hidden=!S.cells.length;$('#stySave').disabled=!t;
+  $('#cellCtl').hidden=!c;if(c)$('#zoom').value=Math.round(c.zoom*100);
+  $('#hintPhoto').textContent=!S.cells.length?'เริ่มจากกด “เพิ่มรูป” (เลือกได้หลายรูป) หรือลองใช้รูปตัวอย่างที่สร้างในหน้านี้':(c?'ลากรูปเพื่อเลื่อนตำแหน่ง · ใช้สองนิ้วหนีบเพื่อซูม':'แตะรูปในคอลลาจเพื่อเลือกและแก้ไข · เพิ่มได้สูงสุด '+MAXN+' รูป');
+  $('#nCount').textContent=S.cells.length||1;
+  const ll=$('#layoutList');ll.innerHTML='';
+  LAYOUTS[n].forEach((L,i)=>{
+    const b=document.createElement('button');b.className='thumb'+(i===Math.min(S.layout,LAYOUTS[n].length-1)?' on':'');b.setAttribute('aria-label','เลย์เอาต์ '+(i+1));
+    b.innerHTML='<svg viewBox="0 0 40 40">'+L.map(([x,y,w,h])=>`<rect x="${(2+x*36+1).toFixed(2)}" y="${(2+y*36+1).toFixed(2)}" width="${(w*36-2).toFixed(2)}" height="${(h*36-2).toFixed(2)}" rx="1.5"/>`).join('')+'</svg>';
+    b.onclick=()=>{S.layout=i;S.want={n:N(),layout:i};sync();redraw()};ll.appendChild(b);
+  });
+  const rl=$('#ratioList');rl.innerHTML='';
+  RATIOS.forEach((r,i)=>{const b=document.createElement('button');b.className='btn'+(i===S.ratio?' on':'');b.textContent=r[0];b.onclick=()=>{setRatio(i);sync()};rl.appendChild(b)});
+  $('#gap').value=Math.round(S.gap*1000);$('#margin').value=Math.round(S.margin*1000);$('#radius').value=Math.round(S.radius*1000);
+  bgSw.set(S.bg);
+  $('#textCtl').hidden=!t;$('#hintText').hidden=!!t;
+  if(t){
+    if(document.activeElement!==$('#tx'))$('#tx').value=t.text;
+    document.querySelectorAll('#fontList .btn').forEach(b=>b.classList.toggle('on',b.dataset.f===t.font));
+    $('#tBold').classList.toggle('on',t.bold);
+    tcSw.set(t.color);tbSw.set(t.bg,!t.bgOn);syncTextSliders();
+  }
+}
+
+/* ---------- export ---------- */
+let dl=null,outBlob=null,outURL=null,expQ=1,tok=0;
+try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d;updSave()}).catch(()=>{})}catch(_){}
+function updSave(){$('#saveHint').textContent='ถ้าปุ่มบันทึกใช้ไม่ได้ ให้กดค้างที่รูปด้านบน แล้วเลือก “เพิ่มลงในรูปภาพ” หรือ “บันทึกรูปภาพ”'}
+function render(q){
+  const W=BASE*q,r=RATIOS[S.ratio],H=Math.round(W*r[2]/r[1]),oc=document.createElement('canvas');oc.width=W;oc.height=H;
+  draw(oc.getContext('2d'),W,H,false);
+  return new Promise(res=>oc.toBlob(res,'image/png'));
+}
+async function showExport(){
+  const my=++tok;$('#outImg').removeAttribute('src');$('#doSave').disabled=true;
+  const b=await render(expQ);if(my!==tok)return;
+  outBlob=b;if(outURL)URL.revokeObjectURL(outURL);outURL=URL.createObjectURL(b);$('#outImg').src=outURL;$('#doSave').disabled=false;
+}
+$('#saveBtn').onclick=()=>{
+  if(!S.cells.length)return toast('เพิ่มรูปก่อนบันทึก');
+  updSave();$('#modal').hidden=false;showExport();
+};
+$('#closeM').onclick=()=>{$('#modal').hidden=true;tok++};
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#closeM').click()});
+$('#qList').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-q]');if(!b)return;expQ=+b.dataset.q;
+  document.querySelectorAll('#qList .btn').forEach(x=>x.classList.toggle('on',x===b));showExport();
+});
+const p2=n=>String(n).padStart(2,'0');
+$('#doSave').onclick=async()=>{
+  if(!outBlob)return;
+  const d=new Date(),name=`collage-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.png`;
+  if(dl){
+    try{await dl.save({filename:name,data:outBlob});toast('ส่งรูปให้บันทึกแล้ว')}
+    catch(err){if(err&&err.code==='declined')return;toast('บันทึกไม่สำเร็จ ลองกดค้างที่รูปแล้วเลือกเพิ่มลงในรูปภาพ')}
+    return;
+  }
+  /* นอก Claude (เช่น Google Apps Script): แชร์ชีต แล้วค่อยลองลิงก์ดาวน์โหลด */
+  try{
+    const f=new File([outBlob],name,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}
+  }catch(err){if(err&&err.name==='AbortError')return}
+  try{
+    const a=document.createElement('a');a.href=outURL;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    toast('กำลังดาวน์โหลด ถ้าไม่ขึ้น ให้กดค้างที่รูปแล้วเลือกบันทึก');
+  }catch(e){toast('กดค้างที่รูปแล้วเลือกเพิ่มลงในรูปภาพ')}
+};
+let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2400)}
+
+/* ---------- remember: next collage, templates, text styles, last look ---------- */
+function nextCollage(keepTexts){
+  if(S.cells.length)S.want={n:N(),layout:S.layout};
+  S.cells=[];S.selCell=null;S.selText=null;S.layout=0;
+  if(!keepTexts)S.texts=[];
+  $('#modal').hidden=true;tok++;S.tab='photo';sync();redraw();
+  $('#fileAdd').click();
+}
+$('#nextBtn').onclick=()=>nextCollage(true);
+$('#nextKeep').onclick=()=>nextCollage(true);
+$('#nextClear').onclick=()=>nextCollage(false);
+
+const hex=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
+const num=(v,a,b,d)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):d;
+function cleanText(o){
+  return {id:S.id++,text:String(o.text==null?'':o.text).slice(0,300),x:num(o.x,0,1,.5),y:num(o.y,0,1,.5),size:num(o.size,.02,.3,.075),
+    color:hex(o.color)?o.color:'#ffffff',bg:hex(o.bg)?o.bg:'#111111',bgA:num(o.bgA,0,1,.6),bgOn:o.bgOn!==false,
+    font:FONTS.includes(o.font)?o.font:'Kanit',bold:o.bold===undefined?true:!!o.bold,rot:num(o.rot,-180,180,0)};
+}
+function look(){
+  const w=S.cells.length?{n:N(),layout:S.layout}:(S.want||{n:1,layout:0});
+  return {n:w.n,layout:w.layout,ratio:S.ratio,gap:S.gap,margin:S.margin,radius:S.radius,bg:S.bg,
+    texts:S.texts.map(({text,x,y,size,color,bg,bgA,bgOn,font,bold,rot})=>({text,x,y,size,color,bg,bgA,bgOn,font,bold,rot}))};
+}
+function applyLook(o){
+  S.ratio=Math.round(num(o.ratio,0,RATIOS.length-1,0));S.gap=num(o.gap,0,.06,.012);S.margin=num(o.margin,0,.06,.012);S.radius=num(o.radius,0,.08,0);
+  S.bg=hex(o.bg)?o.bg:'#ffffff';
+  S.texts=(Array.isArray(o.texts)?o.texts:[]).slice(0,20).map(cleanText);S.selText=null;
+  const n=Math.round(num(o.n,1,MAXN,1)),l=Math.round(num(o.layout,0,9,0));
+  S.want={n,layout:l};
+  S.layout=(S.cells.length&&N()===n)?Math.min(l,LAYOUTS[n].length-1):Math.min(S.layout,LAYOUTS[N()].length-1);
+  setRatio(S.ratio);sync();redraw();
+}
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+const LSK='collage.presets.v1';
+const store={
+  mode:'wait',col:null,items:{},
+  async init(){
+    try{
+      if(window.claude&&claude.use){
+        const d=await withTimeout(claude.use('db'),10000),u=d?await withTimeout(claude.use('user'),10000):null,id=u?await withTimeout(u.id(),10000):null;
+        if(d&&id){
+          this.col=d.collection('data/users/'+id);
+          const snap=await withTimeout(this.col.get(),10000);
+          snap.docs.forEach(s=>{const o=s.data();if(o&&typeof o.k==='string')this.items[o.k]=o});
+          this.mode='db';return;
+        }
+      }
+    }catch(e){}
+    try{const raw=localStorage.getItem(LSK);if(raw)this.items=JSON.parse(raw)||{};this.mode='local'}catch(e){this.mode='mem'}
+  },
+  async put(k,o){
+    o=Object.assign({},o,{k});this.items[k]=o;
+    if(this.mode==='db'){try{await this.col.doc(k).set(o)}catch(e){toast('เก็บข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง')}}
+    else this.local();
+  },
+  async del(k){delete this.items[k];if(this.mode==='db'){try{await this.col.doc(k).delete()}catch(e){}}else this.local()},
+  local(){try{localStorage.setItem(LSK,JSON.stringify(this.items))}catch(e){}},
+  list(p){return Object.values(this.items).filter(o=>o&&typeof o.k==='string'&&o.k.startsWith(p)).sort((a,b)=>(a.ts||0)-(b.ts||0))}
+};
+const rgba=(h,a)=>{const v=parseInt(h.slice(1),16);return `rgba(${v>>16&255},${v>>8&255},${v&255},${a})`};
+function delBtn(fn){
+  const b=document.createElement('button');b.className='x';b.textContent='✕';b.setAttribute('aria-label','ลบ');let armed=false,tm;
+  b.onclick=()=>{if(!armed){armed=true;b.textContent='ลบ?';tm=setTimeout(()=>{armed=false;b.textContent='✕'},3000)}else{clearTimeout(tm);fn()}};
+  return b;
+}
+function useStyle(o,forceNew){
+  const t=forceNew?null:selT();
+  const st={font:FONTS.includes(o.font)?o.font:'Kanit',bold:!!o.bold,size:num(o.size,.02,.3,.075),color:hex(o.color)?o.color:'#ffffff',bg:hex(o.bg)?o.bg:'#111111',bgA:num(o.bgA,0,1,.6),bgOn:o.bgOn!==false};
+  if(t){Object.assign(t,st);sync();redraw();toast('ใช้สไตล์กับข้อความที่เลือกแล้ว')}
+  else{newText(st);toast('เพิ่มข้อความใหม่ด้วยสไตล์นี้แล้ว')}
+}
+function renderStore(){
+  const notes={db:'จำไว้ในบัญชีของคุณ ใช้ได้ทุกเครื่องที่เปิดหน้านี้',local:'จำไว้ในเบราว์เซอร์นี้เท่านั้น (อาจหายถ้าล้างข้อมูลเว็บ)',mem:'หน้านี้เก็บข้อมูลถาวรไม่ได้ รูปแบบจะอยู่จนกว่าจะปิดหน้า',wait:'กำลังเชื่อมต่อที่เก็บข้อมูล…'};
+  $('#storeNote').textContent=notes[store.mode]||'';
+  const tl=$('#tplList');tl.innerHTML='';
+  const tpls=store.list('tpl-');
+  if(!tpls.length){const p=document.createElement('p');p.className='hint';p.textContent='ยังไม่มีแม่แบบที่บันทึกไว้';tl.appendChild(p)}
+  tpls.forEach(o=>{
+    const row=document.createElement('div');row.className='item';
+    const nm=document.createElement('div');nm.className='nm';nm.textContent=String(o.name||'แม่แบบ');
+    const sm=document.createElement('small');sm.textContent=`${o.n||1} รูป · ${(RATIOS[o.ratio]||RATIOS[0])[0]} · ข้อความ ${(o.texts||[]).length}`;nm.appendChild(sm);
+    const use=document.createElement('button');use.className='btn primary';use.textContent='ใช้';
+    use.onclick=()=>{applyLook(o);toast('ใช้แม่แบบ “'+o.name+'” แล้ว')};
+    row.append(nm,use,delBtn(async()=>{await store.del(o.k);renderStore()}));tl.appendChild(row);
+  });
+  const sl=$('#styList');sl.innerHTML='';
+  const stys=store.list('sty-');
+  if(!stys.length){const p=document.createElement('p');p.className='hint';p.textContent='ยังไม่มีสไตล์ที่บันทึกไว้';sl.appendChild(p)}
+  stys.forEach(o=>{
+    const row=document.createElement('div');row.className='item';
+    const b=document.createElement('button');b.className='stybtn';b.setAttribute('aria-label','ใช้สไตล์นี้');
+    const sp=document.createElement('span');sp.textContent='ตัวอย่าง Abc';
+    sp.style.font=`${o.bold?700:400} 17px "${FONTS.includes(o.font)?o.font:'Kanit'}",sans-serif`;
+    sp.style.color=hex(o.color)?o.color:'#fff';sp.style.background=o.bgOn&&hex(o.bg)?rgba(o.bg,num(o.bgA,0,1,.6)):'transparent';
+    b.appendChild(sp);b.onclick=()=>useStyle(o,false);
+    const add=document.createElement('button');add.className='btn';add.textContent='＋ใหม่';add.setAttribute('aria-label','เพิ่มข้อความใหม่ด้วยสไตล์นี้');add.onclick=()=>useStyle(o,true);
+    row.append(b,add,delBtn(async()=>{await store.del(o.k);renderStore()}));sl.appendChild(row);
+  });
+}
+$('#tplSave').onclick=async()=>{
+  const name=($('#tplName').value.trim()||('แม่แบบ '+(store.list('tpl-').length+1))).slice(0,40);
+  await store.put('tpl-'+Date.now(),Object.assign({name,ts:Date.now()},look()));
+  $('#tplName').value='';renderStore();toast('บันทึกแม่แบบ “'+name+'” แล้ว');
+};
+$('#stySave').onclick=async()=>{
+  const t=selT();if(!t)return toast('เลือกข้อความก่อน');
+  const {font,bold,size,color,bg,bgA,bgOn}=t;
+  await store.put('sty-'+Date.now(),{ts:Date.now(),font,bold,size,color,bg,bgA,bgOn});renderStore();toast('บันทึกสไตล์แล้ว');
+};
+let ready=false,lastJ='';const initJ=JSON.stringify(look());
+withTimeout(store.init(),35000).catch(()=>{if(store.mode==='wait')store.mode='mem'}).then(()=>{
+  const last=store.items.last;
+  if(last&&!S.cells.length&&JSON.stringify(look())===initJ)applyLook(last);
+  lastJ=JSON.stringify(look());ready=true;renderStore();
+});
+setInterval(()=>{
+  if(!ready)return;const j=JSON.stringify(look());
+  if(j!==lastJ){lastJ=j;store.put('last',Object.assign({ts:Date.now()},look()))}
+},2500);
+
+/* ---------- start ---------- */
+setRatio(0);sync();redraw();renderStore();
+try{Promise.all(FONTS.flatMap(f=>[400,700].map(w=>document.fonts.load(`${w} 40px "${f}"`,'กขA')))).then(redraw,()=>{});document.fonts.ready.then(redraw)}catch(_){}
+})();
+</script>
+</body>
+</html>
