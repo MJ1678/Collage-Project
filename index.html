@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Collage</title>
 <meta name="claude:search" content="Photo collage maker for phones. Pick several photos, choose a grid layout and aspect ratio, drag and pinch-zoom each photo, add captions with a chosen font, text color and text background color, then save the finished collage as a PNG. Looks like a mobile photo-grid or layout app. Also called photo grid, picture collage, photo layout, photo frame.">
 <link rel="artifact-thumbnail" href="thumb.png">
@@ -20,6 +20,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Sarabun,system-ui,-apple-system,"Helvetica Neue",sans-serif;-webkit-text-size-adjust:100%}
+html,body{touch-action:pan-x pan-y}
+input[type=range]{touch-action:pan-y}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -124,7 +126,7 @@ button{cursor:pointer}
 <div class="crow"><span class="cl">ขอบรอบนอก</span><button class="step" data-k="margin" data-d="-1" aria-label="ลดขอบรอบนอก">−</button><input class="rng" type="range" id="margin" min="0" max="80" step="1" value="12"><button class="step" data-k="margin" data-d="1" aria-label="เพิ่มขอบรอบนอก">＋</button><input class="nin" type="number" inputmode="numeric" id="marginN" min="0" max="80" step="1" aria-label="ขอบรอบนอก (px)"></div>
 <div class="crow"><span class="cl">มุมโค้ง</span><button class="step" data-k="radius" data-d="-1" aria-label="ลดมุมโค้ง">−</button><input class="rng" type="range" id="radius" min="0" max="200" step="1" value="0"><button class="step" data-k="radius" data-d="1" aria-label="เพิ่มมุมโค้ง">＋</button><input class="nin" type="number" inputmode="numeric" id="radiusN" min="0" max="200" step="1" aria-label="มุมโค้ง (px)"></div>
 <p class="hint">ตัวเลขท้ายแถบเป็นพิกเซลบนภาพกว้าง 1080 px (ภาพคมชัด 2160 px คูณให้อัตโนมัติ) พิมพ์เองหรือกด − ＋ ปรับทีละ 1</p>
-<div class="row"><button class="btn" id="lockEq">ล็อกขอบ = ระยะห่าง</button><button class="btn on" id="hapBtn">สั่นเมื่อเลื่อน</button></div>
+<div class="row"><button class="btn" id="lockEq">ล็อกขอบ = ระยะห่าง</button></div>
 <h3>สีพื้นหลัง</h3>
 <div id="bgSw"></div>
 </div>
@@ -243,7 +245,7 @@ const LAYOUTS={
   rows([4,3,2]),rows([1,2,3,3]),
   [[0,0,1/3,.25],[1/3,0,1/3,.25],[2/3,0,1/3,.25],[0,.25,.25,.5],[.25,.25,.5,.5],[.75,.25,.25,.5],[0,.75,1/3,.25],[1/3,.75,1/3,.25],[2/3,.75,1/3,.25]]]
 };
-const S={ratio:0,layout:0,gap:12/BASE,margin:12/BASE,radius:0,haptic:true,lockEq:false,bg:'#ffffff',cells:[],texts:[],selCell:null,selText:null,tab:'photo',id:1,want:null};
+const S={ratio:0,layout:0,gap:12/BASE,margin:12/BASE,radius:0,lockEq:false,bg:'#ffffff',cells:[],texts:[],selCell:null,selText:null,tab:'photo',id:1,want:null};
 const N=()=>Math.min(MAXN,Math.max(1,S.cells.length));
 const selC=()=>S.selCell!=null?(S.cells[S.selCell]||null):null;
 const selT=()=>S.texts.find(t=>t.id===S.selText)||null;
@@ -506,26 +508,30 @@ function syncDims(typing){
   $('#'+k+'N').addEventListener('blur',()=>syncDims());
 });
 document.querySelectorAll('.step').forEach(b=>b.onclick=()=>{const k=b.dataset.k;setDim(k,Math.round(S[k]*BASE)+ +b.dataset.d);hap()});
-/* ความสั่น: Android ใช้ navigator.vibrate, iPhone ใช้สวิตช์ซ่อนของ Safari (iOS 17.4+/18) ถ้าเครื่องไม่รองรับจะไม่สั่น */
+/* ความสั่น (ทำงานตลอด): Android ใช้ navigator.vibrate ส่วน iPhone ใช้สวิตช์ซ่อนของ Safari ซึ่งบน iOS รุ่นใหม่ Apple ปิดช่องนี้แล้ว จึงอาจไม่สั่น */
 const hap=(()=>{
-  let last=0,lab=null;
+  let last=0;
+  const coarse=!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
   return ()=>{
-    if(!S.haptic)return;const now=performance.now();if(now-last<40)return;last=now;
+    const now=performance.now();if(now-last<45)return;last=now;
     try{
       if(navigator.vibrate){navigator.vibrate(8);return}
-      if(!lab){
-        lab=document.createElement('label');lab.setAttribute('aria-hidden','true');lab.style.cssText='position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
-        const sw=document.createElement('input');sw.type='checkbox';sw.setAttribute('switch','');sw.tabIndex=-1;lab.appendChild(sw);document.body.appendChild(lab);
-      }
-      lab.click();
+      if(!coarse)return;
+      const lab=document.createElement('label');lab.setAttribute('aria-hidden','true');lab.style.display='none';
+      const sw=document.createElement('input');sw.type='checkbox';sw.setAttribute('switch','');lab.appendChild(sw);
+      document.head.appendChild(lab);
+      try{lab.click()}finally{document.head.removeChild(lab)}
     }catch(e){}
   };
 })();
 document.addEventListener('input',e=>{if(e.target&&e.target.type==='range')hap()},true);
-function savePrefs(){try{localStorage.setItem('collage.prefs',JSON.stringify({haptic:S.haptic,lockEq:S.lockEq}))}catch(e){}}
-try{const p=JSON.parse(localStorage.getItem('collage.prefs')||'{}');if(typeof p.haptic==='boolean')S.haptic=p.haptic;if(typeof p.lockEq==='boolean')S.lockEq=p.lockEq}catch(e){}
+document.addEventListener('change',e=>{if(e.target&&e.target.type==='range')hap()},true);
+function savePrefs(){try{localStorage.setItem('collage.prefs',JSON.stringify({lockEq:S.lockEq}))}catch(e){}}
+try{const p=JSON.parse(localStorage.getItem('collage.prefs')||'{}');if(typeof p.lockEq==='boolean')S.lockEq=p.lockEq}catch(e){}
 $('#lockEq').onclick=()=>{S.lockEq=!S.lockEq;if(S.lockEq)S.margin=S.gap;savePrefs();sync();redraw()};
-$('#hapBtn').onclick=()=>{S.haptic=!S.haptic;savePrefs();sync();if(S.haptic)hap()};
+/* ปิดการซูมด้วยสองนิ้ว/แตะสองครั้ง (iOS ไม่สนใจ user-scalable=no จึงต้องกันด้วยเหตุการณ์เหล่านี้) */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
+document.addEventListener('touchmove',e=>{if(e.scale&&e.scale!==1)e.preventDefault()},{passive:false});
 bind('#zoom',v=>{const c=selC();if(c)c.zoom=v/100});
 bind('#tsize',v=>{const t=selT();if(t)t.size=v/1000});
 bind('#trot',v=>{const t=selT();if(t)t.rot=v});
@@ -567,7 +573,7 @@ function sync(){
   });
   const rl=$('#ratioList');rl.innerHTML='';
   RATIOS.forEach((r,i)=>{const b=document.createElement('button');b.className='btn'+(i===S.ratio?' on':'');b.textContent=r[0];b.onclick=()=>{setRatio(i);sync()};rl.appendChild(b)});
-  syncDims();$('#lockEq').classList.toggle('on',S.lockEq);$('#hapBtn').classList.toggle('on',S.haptic);
+  syncDims();$('#lockEq').classList.toggle('on',S.lockEq);
   bgSw.set(S.bg);
   $('#textCtl').hidden=!t;$('#hintText').hidden=!!t;
   if(t){

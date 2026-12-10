@@ -6,6 +6,6 @@ function doGet() {
   return HtmlService.createHtmlOutputFromFile('index')
     .setTitle('Collage')
     .setFaviconUrl('https://mj1678.github.io/Collage-Project/favicon.png')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
