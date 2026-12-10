@@ -58,12 +58,12 @@ button{cursor:pointer}
 .hint{margin:0;color:var(--mute);font-size:13px}
 .lab{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 .lab input[type=range],.rng{width:100%;accent-color:var(--acc);margin:0;height:28px}
-.nrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute);font-weight:600;margin-top:4px}
-.stp{display:flex;align-items:center;gap:6px}
-.stp u{text-decoration:none;font-size:12px;font-weight:400}
-.step{width:36px;height:36px;border:0;border-radius:10px;background:var(--chip);font-size:19px;font-weight:700;line-height:1;padding:0}
+.crow{display:flex;align-items:center;gap:6px}
+.cl{flex:0 0 76px;font-size:13px;font-weight:600;color:var(--mute);line-height:1.2}
+.crow .rng{flex:1 1 auto;min-width:0;width:auto}
+.step{flex:0 0 auto;width:30px;height:30px;border:0;border-radius:9px;background:var(--chip);font-size:17px;font-weight:700;line-height:1;padding:0}
 .step:active{opacity:.6}
-.nin{width:64px;height:36px;text-align:center;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:16px;padding:0}
+.nin{flex:0 0 auto;width:52px;height:32px;text-align:center;border:1px solid var(--line);background:var(--bg);border-radius:9px;font-size:16px;padding:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 @media(min-width:860px){main{display:grid;grid-template-columns:minmax(0,1fr) 400px;max-width:1180px;margin:0 auto;align-items:start}.stage{height:calc(100vh - var(--hh));height:calc(100dvh - var(--hh))}.ctl{padding-top:14px}}
 </style>
@@ -113,13 +113,10 @@ button{cursor:pointer}
 <div class="thumbs" id="layoutList"></div>
 <h3>สัดส่วนภาพ</h3>
 <div class="chips" id="ratioList"></div>
-<div class="nrow"><span>ระยะห่างระหว่างรูป</span><div class="stp"><button class="step" data-k="gap" data-d="-1" aria-label="ลดระยะห่าง">−</button><input class="nin" type="number" inputmode="numeric" id="gapN" min="0" max="80" step="1"><button class="step" data-k="gap" data-d="1" aria-label="เพิ่มระยะห่าง">＋</button><u>px</u></div></div>
-<input class="rng" type="range" id="gap" min="0" max="80" step="1" value="12">
-<div class="nrow"><span>ขอบรอบนอก</span><div class="stp"><button class="step" data-k="margin" data-d="-1" aria-label="ลดขอบ">−</button><input class="nin" type="number" inputmode="numeric" id="marginN" min="0" max="80" step="1"><button class="step" data-k="margin" data-d="1" aria-label="เพิ่มขอบ">＋</button><u>px</u></div></div>
-<input class="rng" type="range" id="margin" min="0" max="80" step="1" value="12">
-<div class="nrow"><span>มุมโค้ง</span><div class="stp"><button class="step" data-k="radius" data-d="-1" aria-label="ลดมุมโค้ง">−</button><input class="nin" type="number" inputmode="numeric" id="radiusN" min="0" max="200" step="1"><button class="step" data-k="radius" data-d="1" aria-label="เพิ่มมุมโค้ง">＋</button><u>px</u></div></div>
-<input class="rng" type="range" id="radius" min="0" max="200" step="1" value="0">
-<p class="hint">ตัวเลขเป็นพิกเซลบนภาพกว้าง 1080 px (ภาพคมชัด 2160 px จะคูณให้อัตโนมัติ) พิมพ์ตัวเลขเองหรือกด − ＋ เพื่อปรับทีละ 1</p>
+<div class="crow"><span class="cl">ระยะห่างรูป</span><button class="step" data-k="gap" data-d="-1" aria-label="ลดระยะห่างระหว่างรูป">−</button><input class="rng" type="range" id="gap" min="0" max="80" step="1" value="12"><button class="step" data-k="gap" data-d="1" aria-label="เพิ่มระยะห่างระหว่างรูป">＋</button><input class="nin" type="number" inputmode="numeric" id="gapN" min="0" max="80" step="1" aria-label="ระยะห่างระหว่างรูป (px)"></div>
+<div class="crow"><span class="cl">ขอบรอบนอก</span><button class="step" data-k="margin" data-d="-1" aria-label="ลดขอบรอบนอก">−</button><input class="rng" type="range" id="margin" min="0" max="80" step="1" value="12"><button class="step" data-k="margin" data-d="1" aria-label="เพิ่มขอบรอบนอก">＋</button><input class="nin" type="number" inputmode="numeric" id="marginN" min="0" max="80" step="1" aria-label="ขอบรอบนอก (px)"></div>
+<div class="crow"><span class="cl">มุมโค้ง</span><button class="step" data-k="radius" data-d="-1" aria-label="ลดมุมโค้ง">−</button><input class="rng" type="range" id="radius" min="0" max="200" step="1" value="0"><button class="step" data-k="radius" data-d="1" aria-label="เพิ่มมุมโค้ง">＋</button><input class="nin" type="number" inputmode="numeric" id="radiusN" min="0" max="200" step="1" aria-label="มุมโค้ง (px)"></div>
+<p class="hint">ตัวเลขท้ายแถบเป็นพิกเซลบนภาพกว้าง 1080 px (ภาพคมชัด 2160 px คูณให้อัตโนมัติ) พิมพ์เองหรือกด − ＋ ปรับทีละ 1</p>
 <div class="row"><button class="btn" id="lockEq">ล็อกขอบ = ระยะห่าง</button><button class="btn on" id="hapBtn">สั่นเมื่อเลื่อน</button></div>
 <h3>สีพื้นหลัง</h3>
 <div id="bgSw"></div>
