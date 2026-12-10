@@ -1,6 +1,6 @@
 {
-  "name": "คอลลาจรูป",
-  "short_name": "คอลลาจ",
+  "name": "Collage",
+  "short_name": "Collage",
   "description": "ทำคอลลาจรูป ใส่ข้อความ และบันทึกเป็นภาพ",
   "start_url": "./",
   "scope": "./",
