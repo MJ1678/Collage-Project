@@ -46,17 +46,17 @@ button{cursor:pointer}
 <main>
 <section class="stage" id="stage">
 <style>
-.stage{position:sticky;top:var(--hh);z-index:10;height:48vh;height:48dvh;display:flex;flex-direction:column;background:var(--bg);padding:0 14px 10px;overflow:hidden}
-.bar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:2px 0 8px}
+.stage{position:sticky;top:var(--hh);z-index:10;height:48vh;height:48dvh;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:4px 14px 10px;overflow:hidden}
+.unit{display:flex;flex-direction:column;align-items:center}
+.bar{align-self:stretch;display:flex;align-items:center;gap:8px;padding:0 0 6px}
 .bar .btn{padding:8px 12px;white-space:nowrap}
 #saveBtn{margin-left:auto}
-.cvw{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
+.cvw{flex:1 1 auto;width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center}
 #cv{display:block;touch-action:none;-webkit-touch-callout:none;border-radius:3px;box-shadow:0 2px 16px rgba(0,0,0,.28);background:#fff;user-select:none;-webkit-user-select:none}
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:rgba(30,30,32,.94);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
-<div class="bar"><button class="btn" id="nextBtn" hidden>ภาพถัดไป (เก็บรูปแบบ)</button><button class="btn primary" id="saveBtn">บันทึกรูป</button></div>
-<div class="cvw" id="cvw"><canvas id="cv" width="1080" height="1080"></canvas></div>
+<div class="cvw" id="cvw"><div class="unit" id="unit"><div class="bar" id="bar"><button class="btn" id="nextBtn" hidden>ภาพถัดไป (เก็บรูปแบบ)</button><button class="btn primary" id="saveBtn">บันทึกรูป</button></div><canvas id="cv" width="1080" height="1080"></canvas></div></div>
 </section>
 
 <section class="ctl">
@@ -216,7 +216,7 @@ const cv=$('#cv'),ctx=cv.getContext('2d');
 const BASE=1080,MAXN=9;
 const FONTS=['Kanit','Prompt','Sarabun','Mali','Charmonman','Pattaya'];
 const SW=['#ffffff','#111111','#ff3b5c','#ff9f0a','#ffd60a','#30d158','#0a84ff','#bf5af2','#ffc0cb','#8e8e93'];
-const RATIOS=[['1:1',1,1],['4:5',4,5],['3:4',3,4],['9:16',9,16],['16:9',16,9],['4:3',4,3]];
+const RATIOS=[['1:1',1,1],['4:5',4,5],['3:4',3,4],['9:16',9,16],['16:9',16,9],['4:3',4,3],['3:2',3,2],['2:3',2,3]];
 const rows=s=>{const r=[],n=s.length;s.forEach((c,i)=>{for(let j=0;j<c;j++)r.push([j/c,i/n,1/c,1/n])});return r};
 const cols=s=>rows(s).map(([x,y,w,h])=>[y,x,h,w]);
 const LAYOUTS={
@@ -351,10 +351,11 @@ function draw(c,W,H,ui){
 let raf=0;
 function redraw(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw(ctx,cv.width,cv.height,true)})}
 function fit(){
-  const st=$('#cvw'),aw=st.clientWidth,ah=st.clientHeight;
+  const st=$('#cvw'),aw=st.clientWidth,ah=st.clientHeight-$('#bar').offsetHeight;
   if(aw<=0||ah<=0)return;
-  const s=Math.min(aw/cv.width,ah/cv.height);
-  cv.style.width=Math.floor(cv.width*s)+'px';cv.style.height=Math.floor(cv.height*s)+'px';
+  const k=Math.min(aw/cv.width,ah/cv.height),cw=Math.floor(cv.width*k);
+  cv.style.width=cw+'px';cv.style.height=Math.floor(cv.height*k)+'px';
+  $('#unit').style.width=Math.min(aw,Math.max(cw,270))+'px';
 }
 function setRatio(i){
   S.ratio=i;const r=RATIOS[i];cv.width=BASE;cv.height=Math.round(BASE*r[2]/r[1]);fit();redraw();
