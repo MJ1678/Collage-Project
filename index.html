@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Collage">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Kanit:wght@400;700&family=Prompt:wght@400;700&family=Mali:wght@400;700&family=Charmonman:wght@400;700&family=Pattaya&display=swap">
 <style>
-:root{--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--mute:#6e6e73;--line:#dcdce2;--acc:#0a84ff;--chip:#e9e9ee;--hh:52px;color-scheme:light dark}
+:root{--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--mute:#6e6e73;--line:#dcdce2;--acc:#0a84ff;--chip:#e9e9ee;--hh:42px;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--mute:#9a9aa1;--line:#38383a;--chip:#2c2c2e}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -41,18 +41,22 @@ button{cursor:pointer}
 .btn:disabled{opacity:.4}
 </style>
 <h1>Collage</h1>
-<button class="btn primary" id="saveBtn">บันทึกรูป</button>
 </header>
 
 <main>
 <section class="stage" id="stage">
 <style>
-.stage{position:sticky;top:var(--hh);z-index:10;height:46vh;height:46dvh;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:4px 14px 10px;overflow:hidden}
+.stage{position:sticky;top:var(--hh);z-index:10;height:48vh;height:48dvh;display:flex;flex-direction:column;background:var(--bg);padding:0 14px 10px;overflow:hidden}
+.bar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:2px 0 8px}
+.bar .btn{padding:8px 12px;white-space:nowrap}
+#saveBtn{margin-left:auto}
+.cvw{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
 #cv{display:block;touch-action:none;-webkit-touch-callout:none;border-radius:3px;box-shadow:0 2px 16px rgba(0,0,0,.28);background:#fff;user-select:none;-webkit-user-select:none}
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:rgba(30,30,32,.94);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
-<canvas id="cv" width="1080" height="1080"></canvas>
+<div class="bar"><button class="btn" id="nextBtn" hidden>ภาพถัดไป (เก็บรูปแบบ)</button><button class="btn primary" id="saveBtn">บันทึกรูป</button></div>
+<div class="cvw" id="cvw"><canvas id="cv" width="1080" height="1080"></canvas></div>
 </section>
 
 <section class="ctl">
@@ -94,8 +98,6 @@ button{cursor:pointer}
 </style>
 <div class="row">
 <button class="btn primary" id="addBtn">＋ เพิ่มรูป</button>
-<button class="btn" id="sampleBtn">ลองรูปตัวอย่าง</button>
-<button class="btn" id="nextBtn" hidden>ภาพถัดไป (เก็บรูปแบบ)</button>
 </div>
 <p class="hint" id="hintPhoto"></p>
 <div id="cellCtl" hidden>
@@ -304,6 +306,13 @@ function drawHandles(c,W,H){
   const ex=h.r.x+q*Math.cos(1.9),ey=h.r.y+q*Math.sin(1.9);c.beginPath();c.moveTo(ex-9*k,ey-9*k);c.lineTo(ex,ey);c.lineTo(ex+10*k,ey-7*k);c.stroke();
   c.restore();
 }
+function cellX(r,W){const k=W/BASE,rad=24*k;return {x:r.x+r.w-rad-10*k,y:r.y+rad+10*k,rad,hit:46*k}}
+function drawCellX(c,W,H){
+  const R=cellRects(W,H),k=W/BASE;
+  R.forEach((r,i)=>{if(!S.cells[i])return;const h=cellX(r,W);c.save();c.lineCap='round';
+    c.beginPath();c.arc(h.x,h.y,h.rad,0,7);c.fillStyle='rgba(255,59,48,.95)';c.fill();c.lineWidth=4*k;c.strokeStyle='#fff';c.stroke();
+    const d=h.rad*.36;c.beginPath();c.moveTo(h.x-d,h.y-d);c.lineTo(h.x+d,h.y+d);c.moveTo(h.x+d,h.y-d);c.lineTo(h.x-d,h.y+d);c.lineWidth=5*k;c.stroke();c.restore()});
+}
 function drawSwap(c,W,H){
   if(!swap)return;const k=W/BASE,R=cellRects(W,H),rad=S.radius*W;
   const src=R[swap.from],cell=S.cells[swap.from];if(!src||!cell)return;
@@ -334,6 +343,7 @@ function draw(c,W,H,ui){
     c.restore();
     if(ui&&S.selCell===i&&cell){c.save();c.lineWidth=8*k;c.strokeStyle='#0a84ff';rr(c,r.x+4*k,r.y+4*k,r.w-8*k,r.h-8*k,Math.max(0,rad-4*k));c.stroke();c.restore()}
   });
+  if(ui&&!swap)drawCellX(c,W,H);
   S.texts.forEach(t=>drawText(c,t,W,H,ui));
   if(ui){drawHandles(c,W,H);drawSwap(c,W,H)}
   c.restore();
@@ -341,7 +351,7 @@ function draw(c,W,H,ui){
 let raf=0;
 function redraw(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw(ctx,cv.width,cv.height,true)})}
 function fit(){
-  const st=$('#stage'),aw=st.clientWidth-28,ah=st.clientHeight-14;
+  const st=$('#cvw'),aw=st.clientWidth,ah=st.clientHeight;
   if(aw<=0||ah<=0)return;
   const s=Math.min(aw/cv.width,ah/cv.height);
   cv.style.width=Math.floor(cv.width*s)+'px';cv.style.height=Math.floor(cv.height*s)+'px';
@@ -349,7 +359,7 @@ function fit(){
 function setRatio(i){
   S.ratio=i;const r=RATIOS[i];cv.width=BASE;cv.height=Math.round(BASE*r[2]/r[1]);fit();redraw();
 }
-new ResizeObserver(fit).observe($('#stage'));
+new ResizeObserver(fit).observe($('#cvw'));
 
 /* ---------- images ---------- */
 function loadFile(file){
@@ -415,6 +425,12 @@ const ptrs=new Map();let drag=null,pinch=null,moved=false,lpTimer=0;
 const clearLP=()=>{if(lpTimer){clearTimeout(lpTimer);lpTimer=0}};
 const normRot=r=>((r+540)%360)-180;
 function snapRot(r){for(const a of [-180,-90,0,90,180])if(Math.abs(r-a)<3.5)return a===180?180:a;return r}
+function cellXAt(p){
+  const i=hitCell(p);if(i<0||!S.cells[i])return -1;
+  const r=cellRects(cv.width,cv.height)[i],h=cellX(r,cv.width);
+  return Math.hypot(p.x-h.x,p.y-h.y)<h.hit?i:-1;
+}
+function removeCell(i){const n0=N();S.cells.splice(i,1);S.selCell=null;fixLayout(n0);sync();redraw()}
 function handleAt(p){
   const t=selT();if(!t)return null;const h=handlePos(ctx,t,cv.width,cv.height);
   if(Math.hypot(p.x-h.x.x,p.y-h.x.y)<h.hit)return 'x';
@@ -450,6 +466,7 @@ cv.addEventListener('pointerdown',e=>{
   if(hd==='x'){drag={kind:'x'};return}
   if(hd==='r'){const t=selT();drag={kind:'r',t,a0:Math.atan2(p.y-t.y*cv.height,p.x-t.x*cv.width),r0:t.rot,snapped:null};return}
   const t=hitText(p);
+  if(!t){const xi=cellXAt(p);if(xi>=0){drag={kind:'cx',i:xi};return}}
   if(t){selectText(t.id);drag={kind:'t',t,sx:p.x,sy:p.y,ox:t.x,oy:t.y};return}
   const ci=hitCell(p);
   if(ci>=0&&S.cells[ci]){selectCell(ci);drag={kind:'c',i:ci,lx:p.x,ly:p.y,sx:p.x,sy:p.y};
@@ -466,7 +483,7 @@ cv.addEventListener('pointermove',e=>{
     moved=true;redraw();return;
   }
   if(!drag)return;
-  if(drag.kind==='x')return;
+  if(drag.kind==='x'||drag.kind==='cx')return;
   if(drag.kind==='r'){
     const t=drag.t,ang=Math.atan2(p.y-t.y*cv.height,p.x-t.x*cv.width);
     let r=snapRot(normRot(drag.r0+(ang-drag.a0)*180/Math.PI));
@@ -497,6 +514,7 @@ const endPtr=e=>{
   if(drag&&ptrs.size===1&&e.type==='pointerup'){
     const p=pt(e);
     if(drag.kind==='x'&&handleAt(p)==='x'){ptrs.delete(e.pointerId);drag=null;delText();return}
+    if(drag.kind==='cx'){const i=drag.i;if(cellXAt(p)===i){ptrs.delete(e.pointerId);drag=null;hap();removeCell(i);return}}
     if(drag.kind==='s'&&swap){const a=swap.from,o=hitCell(p);
       if(o>=0&&o!==a&&S.cells[o]){const tmp=S.cells[a];S.cells[a]=S.cells[o];S.cells[o]=tmp;S.selCell=o;hap();sync()}
     }
@@ -540,7 +558,6 @@ const tbSw=swatches($('#tbSw'),c=>{const t=selT();if(t){t.bg=c;t.bgOn=true;if(t.
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)});
 $('#addBtn').onclick=()=>$('#fileAdd').click();
 let sampleN=0;
-$('#sampleBtn').onclick=()=>{const k=S.cells.length,add=Math.min(4,MAXN-k);if(add<=0)return toast('ใส่ได้สูงสุด '+MAXN+' รูป');pushCells(Array.from({length:add},(_,i)=>({src:makeSample(k+i),key:'sample-'+(sampleN++)})))};
 $('#fileAdd').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#fileRep').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';const c=selC();if(!f||!c)return;
@@ -548,9 +565,7 @@ $('#fileRep').onchange=async e=>{
 };
 $('#repBtn').onclick=()=>$('#fileRep').click();
 $('#resetPos').onclick=()=>{const c=selC();if(c){c.zoom=1;c.fx=c.fy=.5;sync();redraw()}};
-$('#delCell').onclick=()=>{
-  if(S.selCell==null)return;const n0=N();S.cells.splice(S.selCell,1);S.selCell=null;fixLayout(n0);sync();redraw();
-};
+$('#delCell').onclick=()=>{if(S.selCell!=null)removeCell(S.selCell)};
 function swapCell(d){
   const i=S.selCell,j=i+d;if(i==null||j<0||j>=S.cells.length)return;
   [S.cells[i],S.cells[j]]=[S.cells[j],S.cells[i]];S.selCell=j;redraw();
@@ -660,7 +675,7 @@ function sync(){
   ['photo','layout','text','style'].forEach(k=>$('#p-'+k).hidden=S.tab!==k);
   $('#nextBtn').hidden=!S.cells.length;$('#stySave').disabled=!t;
   $('#cellCtl').hidden=!c;if(c)$('#zoom').value=Math.round(c.zoom*100);
-  $('#hintPhoto').textContent=!S.cells.length?'เริ่มจากกด “เพิ่มรูป” (เลือกได้หลายรูป) หรือลองใช้รูปตัวอย่างที่สร้างในหน้านี้':(c?'ลากรูปเพื่อเลื่อนตำแหน่ง · สองนิ้วหนีบเพื่อซูม · กดรูปค้างแล้วลากไปวางบนอีกรูปเพื่อสลับที่':'แตะรูปในคอลลาจเพื่อเลือกและแก้ไข · เพิ่มได้สูงสุด '+MAXN+' รูป');
+  $('#hintPhoto').textContent=!S.cells.length?'เริ่มจากกด “เพิ่มรูป” (เลือกได้หลายรูป) ':(c?'ลากรูปเพื่อเลื่อนตำแหน่ง · สองนิ้วหนีบเพื่อซูม · กดรูปค้างแล้วลากไปวางบนอีกรูปเพื่อสลับที่':'แตะรูปในคอลลาจเพื่อเลือกและแก้ไข · เพิ่มได้สูงสุด '+MAXN+' รูป');
   $('#nCount').textContent=S.cells.length||1;
   const ll=$('#layoutList');ll.innerHTML='';
   LAYOUTS[n].forEach((L,i)=>{
