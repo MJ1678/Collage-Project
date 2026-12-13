@@ -780,25 +780,15 @@ const LSK='collage.presets.v1';
 const store={
   mode:'wait',col:null,items:{},
   async init(){
-    try{
-      if(window.claude&&claude.use){
-        const d=await withTimeout(claude.use('db'),10000),u=d?await withTimeout(claude.use('user'),10000):null,id=u?await withTimeout(u.id(),10000):null;
-        if(d&&id){
-          this.col=d.collection('data/users/'+id);
-          const snap=await withTimeout(this.col.get(),10000);
-          snap.docs.forEach(s=>{const o=s.data();if(o&&typeof o.k==='string')this.items[o.k]=o});
-          this.mode='db';return;
-        }
-      }
-    }catch(e){}
+    /* เก็บแยกเครื่อง: ใช้ที่เก็บของเบราว์เซอร์ในเครื่องนี้เท่านั้น ไม่ผูกกับบัญชีใด */
     try{const raw=localStorage.getItem(LSK);if(raw)this.items=JSON.parse(raw)||{};this.mode='local'}catch(e){this.mode='mem'}
+    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   },
   async put(k,o){
     o=Object.assign({},o,{k});this.items[k]=o;
-    if(this.mode==='db'){try{await this.col.doc(k).set(o)}catch(e){toast('เก็บข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง')}}
-    else this.local();
+    this.local();
   },
-  async del(k){delete this.items[k];if(this.mode==='db'){try{await this.col.doc(k).delete()}catch(e){}}else this.local()},
+  async del(k){delete this.items[k];this.local()},
   local(){try{localStorage.setItem(LSK,JSON.stringify(this.items))}catch(e){}},
   list(p){return Object.values(this.items).filter(o=>o&&typeof o.k==='string'&&o.k.startsWith(p)).sort((a,b)=>(a.ts||0)-(b.ts||0))}
 };
@@ -815,7 +805,7 @@ function useStyle(o,forceNew){
   else{newText(st);toast('เพิ่มข้อความใหม่ด้วยสไตล์นี้แล้ว')}
 }
 function renderStore(){
-  const notes={db:'จำไว้ในบัญชีของคุณ ใช้ได้ทุกเครื่องที่เปิดหน้านี้',local:'จำไว้ในเบราว์เซอร์นี้เท่านั้น (อาจหายถ้าล้างข้อมูลเว็บ)',mem:'หน้านี้เก็บข้อมูลถาวรไม่ได้ รูปแบบจะอยู่จนกว่าจะปิดหน้า',wait:'กำลังเชื่อมต่อที่เก็บข้อมูล…'};
+  const notes={db:'จำไว้ในบัญชีของคุณ ใช้ได้ทุกเครื่องที่เปิดหน้านี้',local:'จำไว้ในเครื่องนี้เท่านั้น ไม่ปะปนกับเครื่องอื่นหรือคนอื่น (หายถ้าล้างข้อมูลเว็บของเบราว์เซอร์)',mem:'หน้านี้เก็บข้อมูลถาวรไม่ได้ รูปแบบจะอยู่จนกว่าจะปิดหน้า',wait:'กำลังเชื่อมต่อที่เก็บข้อมูล…'};
   $('#storeNote').textContent=notes[store.mode]||'';
   const tl=$('#tplList');tl.innerHTML='';
   const tpls=store.list('tpl-');
