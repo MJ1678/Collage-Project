@@ -526,7 +526,7 @@ const endPtr=e=>{
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('click',e=>{
   if(moved||S.cells.length)return;
-  const p=pt(e);if(!hitText(p))$('#fileAdd').click();
+  const p=pt(e);if(!hitText(p))openPicker();
 });
 cv.addEventListener('wheel',e=>{
   const f=Math.exp(-e.deltaY*.0015),t=selT(),c=selC();
@@ -557,9 +557,9 @@ const tcSw=swatches($('#tcSw'),c=>{const t=selT();if(t){t.color=c;tcSw.set(c);re
 const tbSw=swatches($('#tbSw'),c=>{const t=selT();if(t){t.bg=c;t.bgOn=true;if(t.bgA<.05)t.bgA=.7;tbSw.set(c,false);syncTextSliders();redraw()}},()=>{const t=selT();if(t){t.bgOn=false;tbSw.set(t.bg,true);redraw()}});
 
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)});
-$('#addBtn').onclick=()=>$('#fileAdd').click();
+$('#addBtn').onclick=openPicker;
 let sampleN=0;
-$('#fileAdd').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('#fileAdd').onchange=e=>{const f=e.target.files;if(pendingNext&&f&&f.length)applyNext(pendingNext.keepTexts);pendingNext=null;addFiles(f);e.target.value=''};
 $('#fileRep').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';const c=selC();if(!f||!c)return;
   try{c.src=await loadFile(f);c.key=`${f.name}|${f.size}|${f.lastModified}`;c.zoom=1;c.fx=c.fy=.5;sync();redraw()}catch(_){toast('เปิดรูปนี้ไม่ได้')}
@@ -743,12 +743,19 @@ $('#doSave').onclick=async()=>{
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2400)}
 
 /* ---------- remember: next collage, templates, text styles, last look ---------- */
-function nextCollage(keepTexts){
+/* กด “ภาพถัดไป” → เปิดหน้าเลือกรูปทันที โดยยังไม่ล้างรูปเดิม (เห็นรูปชุดก่อนค้างอยู่บนจอขณะเลือก)
+   เมื่อเลือกรูปใหม่แล้วจึงเริ่มชุดใหม่ ถ้ากดยกเลิก รูปเดิมยังอยู่ครบ */
+let pendingNext=null;
+function openPicker(){pendingNext=null;$('#fileAdd').click()}
+function applyNext(keepTexts){
   if(S.cells.length)S.want={n:N(),layout:S.layout};
   S.cells=[];S.selCell=null;S.selText=null;S.layout=0;
   if(!keepTexts)S.texts=[];
-  $('#modal').hidden=true;tok++;S.tab='photo';sync();redraw();
-  $('#fileAdd').click();
+  tok++;S.tab='photo';sync();redraw();
+}
+function nextCollage(keepTexts){
+  $('#modal').hidden=true;S.tab='photo';sync();
+  pendingNext={keepTexts};$('#fileAdd').click();
 }
 $('#nextBtn').onclick=()=>nextCollage(true);
 $('#nextKeep').onclick=()=>nextCollage(true);
