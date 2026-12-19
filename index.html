@@ -100,7 +100,6 @@ button{cursor:pointer}
 <button class="btn primary" id="addBtn">＋ เพิ่มรูป</button>
 </div>
 <p class="hint" id="hintPhoto"></p>
-<p class="hint" id="usedNote" hidden><span id="usedTxt"></span> <button class="btn" id="usedClear" style="padding:4px 10px;font-size:13px">ล้างรายการ</button></p>
 <div id="cellCtl" hidden>
 <label class="lab">ซูมรูปในช่อง<input type="range" id="zoom" min="100" max="400" value="100"></label>
 <div class="row" style="margin-top:8px">
@@ -376,7 +375,7 @@ function loadFile(file){
     im.src=url;
   });
 }
-const newCell=it=>({src:it.src,key:it.key||'',h:it.h||'',zoom:1,fx:.5,fy:.5});
+const newCell=it=>({src:it.src,key:it.key||'',zoom:1,fx:.5,fy:.5});
 function pushCells(items){
   const prev=S.cells.length,room=MAXN-prev,use=items.slice(0,room);
   use.forEach(it=>S.cells.push(newCell(it)));
@@ -390,42 +389,19 @@ function fixLayout(prevN){
   else if(N()!==prevN)S.layout=0;
   else S.layout=Math.min(S.layout,L-1);
 }
-/* จำรูปที่ใช้ไปแล้วข้ามชุด: ใช้ลายนิ้วมือจากเนื้อภาพ (ไม่พึ่งชื่อไฟล์/เวลา ซึ่ง iOS อาจเปลี่ยน) เก็บในเครื่องนี้ */
-const USEDK='collage.used.v1';
-let used=new Set();try{used=new Set(JSON.parse(localStorage.getItem(USEDK)||'[]'))}catch(e){}
-function saveUsed(){try{localStorage.setItem(USEDK,JSON.stringify([...used].slice(-1500)))}catch(e){}}
-function hashOf(img){
-  /* ย่อทีละครึ่งเพื่อให้ได้ค่าเฉลี่ยจริง (กันสัญญาณรบกวน) แล้วเทียบความสว่างพิกเซลข้างเคียง เฉพาะที่ต่างกันชัดเจน */
-  let cur=img,w=img.width||img.naturalWidth,h=img.height||img.naturalHeight;
-  while(w>68||h>64){const nw=Math.max(17,Math.ceil(w/2)),nh=Math.max(16,Math.ceil(h/2)),c=document.createElement('canvas');c.width=nw;c.height=nh;c.getContext('2d').drawImage(cur,0,0,nw,nh);cur=c;w=nw;h=nh}
-  const c=document.createElement('canvas');c.width=17;c.height=16;const x=c.getContext('2d');x.drawImage(cur,0,0,17,16);
-  const d=x.getImageData(0,0,17,16).data;let bits='';
-  const L=i=>d[i]*.3+d[i+1]*.59+d[i+2]*.11;
-  for(let r=0;r<16;r++){let nib=0;for(let q=0;q<16;q++){const a=(r*17+q)*4;nib=nib*2+(L(a)>L(a+4)+6?1:0);if(q%4===3){bits+=nib.toString(16);nib=0}}}
-  return bits;
-}
-const POP=[0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4];
-function hdist(a,b){let d=0;for(let i=0;i<a.length;i++)d+=POP[parseInt(a[i],16)^parseInt(b[i],16)];return d}
-function nearIn(h,set){for(const u of set)if(hdist(h,u)<=10)return true;return false}
-function markUsed(){let n=0;S.cells.forEach(c=>{if(c.h&&!nearIn(c.h,used)){used.add(c.h);n++}});if(n)saveUsed()}
 async function addFiles(files){
   const list=[...files].filter(f=>f.type.startsWith('image/')||/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
   if(!list.length)return;
   toast('กำลังโหลดรูป…');
-  const out=[],have=new Set(S.cells.map(c=>c.key).filter(Boolean)),haveH=new Set(S.cells.map(c=>c.h).filter(Boolean));let dup=0,old=0;
+  const out=[],have=new Set(S.cells.map(c=>c.key).filter(Boolean));let dup=0;
   for(const f of list){
     const key=`${f.name}|${f.size}|${f.lastModified}`;
     if(have.has(key)){dup++;continue}
     have.add(key);
-    try{const src=await loadFile(f),h=hashOf(src);
-      if(nearIn(h,haveH)){dup++;continue}
-      if(nearIn(h,used)){old++;continue}
-      haveH.add(h);out.push({src,key,h})}catch(e){toast('เปิดรูปบางรูปไม่ได้')}
+    try{out.push({src:await loadFile(f),key})}catch(e){toast('เปิดรูปบางรูปไม่ได้')}
   }
   if(out.length)pushCells(out);
-  if(dup||old)toast((old?`ข้าม ${old} รูปที่เคยใช้ในชุดก่อนหน้าแล้ว`:'')+(old&&dup?' · ':'')+(dup?`ข้าม ${dup} รูปที่เลือกไปแล้ว`:''));
-  else if(out.length)toast(`เพิ่ม ${out.length} รูปแล้ว`);
-  updUsed();
+  if(dup)toast(`ข้าม ${dup} รูปที่เลือกไปแล้ว`);
 }
 function makeSample(i){
   const dims=[[1600,1100],[1100,1500],[1400,1400],[1700,1000],[1000,1300],[1500,1500]][i%6],[w,h]=dims;
@@ -550,7 +526,7 @@ const endPtr=e=>{
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('click',e=>{
   if(moved||S.cells.length)return;
-  const p=pt(e);if(!hitText(p))openPicker();
+  const p=pt(e);if(!hitText(p))$('#fileAdd').click();
 });
 cv.addEventListener('wheel',e=>{
   const f=Math.exp(-e.deltaY*.0015),t=selT(),c=selC();
@@ -581,9 +557,9 @@ const tcSw=swatches($('#tcSw'),c=>{const t=selT();if(t){t.color=c;tcSw.set(c);re
 const tbSw=swatches($('#tbSw'),c=>{const t=selT();if(t){t.bg=c;t.bgOn=true;if(t.bgA<.05)t.bgA=.7;tbSw.set(c,false);syncTextSliders();redraw()}},()=>{const t=selT();if(t){t.bgOn=false;tbSw.set(t.bg,true);redraw()}});
 
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)});
-$('#addBtn').onclick=openPicker;
+$('#addBtn').onclick=()=>$('#fileAdd').click();
 let sampleN=0;
-$('#fileAdd').onchange=e=>{const f=e.target.files;if(pendingNext&&f&&f.length)applyNext(pendingNext.keepTexts);pendingNext=null;addFiles(f);e.target.value=''};
+$('#fileAdd').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#fileRep').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';const c=selC();if(!f||!c)return;
   try{c.src=await loadFile(f);c.key=`${f.name}|${f.size}|${f.lastModified}`;c.zoom=1;c.fx=c.fy=.5;sync();redraw()}catch(_){toast('เปิดรูปนี้ไม่ได้')}
@@ -694,8 +670,6 @@ function syncTextSliders(){
   const t=selT();if(!t)return;
   $('#tsize').value=Math.round(t.size*1000);$('#trot').value=Math.round(t.rot);if(document.activeElement!==$('#trotN'))$('#trotN').value=Math.round(t.rot);$('#tbA').value=Math.round(t.bgOn?t.bgA*100:0);
 }
-function updUsed(){const n=used.size;$('#usedNote').hidden=!n;$('#usedTxt').textContent=`จำรูปที่เคยใช้แล้ว ${n} รูป (เลือกซ้ำจะถูกข้ามให้อัตโนมัติ)`}
-$('#usedClear').onclick=()=>{used=new Set();saveUsed();updUsed();toast('ล้างรายการรูปที่เคยใช้แล้ว')};
 function sync(){
   const n=N(),c=selC(),t=selT();
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
@@ -703,7 +677,7 @@ function sync(){
   $('#nextBtn').hidden=!S.cells.length;$('#stySave').disabled=!t;
   $('#cellCtl').hidden=!c;if(c)$('#zoom').value=Math.round(c.zoom*100);
   $('#hintPhoto').textContent=!S.cells.length?'เริ่มจากกด “เพิ่มรูป” (เลือกได้หลายรูป) ':(c?'ลากรูปเพื่อเลื่อนตำแหน่ง · สองนิ้วหนีบเพื่อซูม · กดรูปค้างแล้วลากไปวางบนอีกรูปเพื่อสลับที่':'แตะรูปในคอลลาจเพื่อเลือกและแก้ไข · เพิ่มได้สูงสุด '+MAXN+' รูป');
-  $('#nCount').textContent=S.cells.length||1;updUsed();
+  $('#nCount').textContent=S.cells.length||1;
   const ll=$('#layoutList');ll.innerHTML='';
   LAYOUTS[n].forEach((L,i)=>{
     const b=document.createElement('button');b.className='thumb'+(i===Math.min(S.layout,LAYOUTS[n].length-1)?' on':'');b.setAttribute('aria-label','เลย์เอาต์ '+(i+1));
@@ -769,20 +743,12 @@ $('#doSave').onclick=async()=>{
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2400)}
 
 /* ---------- remember: next collage, templates, text styles, last look ---------- */
-/* กด “ภาพถัดไป” → เปิดหน้าเลือกรูปทันที โดยยังไม่ล้างรูปเดิม (เห็นรูปชุดก่อนค้างอยู่บนจอขณะเลือก)
-   เมื่อเลือกรูปใหม่แล้วจึงเริ่มชุดใหม่ ถ้ากดยกเลิก รูปเดิมยังอยู่ครบ */
-let pendingNext=null;
-function openPicker(){pendingNext=null;$('#fileAdd').click()}
-function applyNext(keepTexts){
-  markUsed();
+function nextCollage(keepTexts){
   if(S.cells.length)S.want={n:N(),layout:S.layout};
   S.cells=[];S.selCell=null;S.selText=null;S.layout=0;
   if(!keepTexts)S.texts=[];
-  tok++;S.tab='photo';sync();redraw();
-}
-function nextCollage(keepTexts){
-  $('#modal').hidden=true;S.tab='photo';sync();
-  pendingNext={keepTexts};$('#fileAdd').click();
+  $('#modal').hidden=true;tok++;S.tab='photo';sync();redraw();
+  $('#fileAdd').click();
 }
 $('#nextBtn').onclick=()=>nextCollage(true);
 $('#nextKeep').onclick=()=>nextCollage(true);
